@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "schwindelblatt",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-12-17",
+  "services": [{ "binding": "GAME", "service": "schwindelblatt-api" }]
+}

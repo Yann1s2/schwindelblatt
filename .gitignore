@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+*.rtf
+*.pdf
+.DS_Store
+playwright-report/
+test-results/
+*.log
