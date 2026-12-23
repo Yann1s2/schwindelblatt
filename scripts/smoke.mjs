@@ -26,11 +26,13 @@ function connect({ code, secret }) {
   const ws = new WebSocket(url, { headers: { Origin: origin } })
   const peer = {
     ws,
-    send(message) { ws.send(JSON.stringify(message)) },
+    send(message) {
+      ws.send(JSON.stringify(message))
+    },
   }
   peers.push(peer)
   ws.onopen = () => peer.send({ type: 'hello', secret })
-  ws.onmessage = event => {
+  ws.onmessage = (event) => {
     try {
       const message = JSON.parse(event.data)
       if (message.type === 'state') peer.state = message.state
@@ -39,8 +41,12 @@ function connect({ code, secret }) {
       peer.error = error
     }
   }
-  ws.onerror = () => { peer.error ??= new Error('Verbindungsfehler') }
-  ws.onclose = e => { peer.error ??= new Error('Verbindung beendet (' + e.code + ')') }
+  ws.onerror = () => {
+    peer.error ??= new Error('Verbindungsfehler')
+  }
+  ws.onclose = (e) => {
+    peer.error ??= new Error('Verbindung beendet (' + e.code + ')')
+  }
   return peer
 }
 
@@ -48,9 +54,9 @@ async function waitFor(label, condition, timeout = 25_000) {
   const deadline = Date.now() + timeout
   for (;;) {
     for (const peer of peers) if (peer.error) throw peer.error
-    if (peers.every(p => p.state && condition(p.state))) return
+    if (peers.every((p) => p.state && condition(p.state))) return
     if (Date.now() >= deadline) {
-      const phases = peers.map(p => p.state?.game?.phase ?? (p.state ? 'Lobby' : 'offline'))
+      const phases = peers.map((p) => p.state?.game?.phase ?? (p.state ? 'Lobby' : 'offline'))
       throw new Error(label + ' nicht erreicht. Stand der Geräte → ' + phases.join(', '))
     }
     await sleep(30)
@@ -58,19 +64,28 @@ async function waitFor(label, condition, timeout = 25_000) {
 }
 
 async function phase(name, index) {
-  await waitFor(name + ' (Runde ' + (index + 1) + ')', s => s.game?.phase === name && s.game.index === index)
-  return peers.map(p => p.state.game)
+  await waitFor(
+    name + ' (Runde ' + (index + 1) + ')',
+    (s) => s.game?.phase === name && s.game.index === index,
+  )
+  return peers.map((p) => p.state.game)
 }
 
 try {
-  const ticket = await post('create', { mode: 'party', name: 'Test Ada', ai: false, categories: ['Tiere'], seen: [] })
+  const ticket = await post('create', {
+    mode: 'party',
+    name: 'Test Ada',
+    ai: false,
+    categories: ['Tiere'],
+    seen: [],
+  })
   const host = connect(ticket)
-  await waitFor('Gastgeber', s => s.me === s.host)
+  await waitFor('Gastgeber', (s) => s.me === s.host)
   for (const name of ['Test Ben', 'Test Cleo']) {
     connect(await post('join', { code: ticket.code, name, seen: [] }))
   }
-  await waitFor('Lobby', s => !s.game && s.members.filter(m => m.online).length === 3)
-  const [ada, ben, cleo] = peers.map(p => p.state.me)
+  await waitFor('Lobby', (s) => !s.game && s.members.filter((m) => m.online).length === 3)
+  const [ada, ben, cleo] = peers.map((p) => p.state.me)
   assert.equal(new Set([ada, ben, cleo]).size, 3)
   host.send({ type: 'start' })
   const seen = new Set()
@@ -94,21 +109,24 @@ try {
     for (const [i, g] of voting.entries()) {
       assert.equal(g.lie, lies[i])
       assert.equal(g.options.length, 4)
-      assert.deepEqual(g.options.filter(o => o.own).map(o => o.text), [lies[i]])
+      assert.deepEqual(
+        g.options.filter((o) => o.own).map((o) => o.text),
+        [lies[i]],
+      )
       for (const option of g.options) assert.deepEqual(Object.keys(option).sort(), ['id', 'own', 'text'])
     }
     // Drei Testlügen und genau eine weitere Option. Keine Kenntnis des Fragenkatalogs nötig.
     for (const [i, p] of peers.entries()) {
-      const option = voting[i].options.find(o => i === 0 ? !lies.includes(o.text) : o.text === lies[0])
+      const option = voting[i].options.find((o) => (i === 0 ? !lies.includes(o.text) : o.text === lies[0]))
       assert.ok(option && !option.own)
       p.send({ type: 'vote', index, optionId: option.id, stake: [5, 2, 0][i] })
     }
     const revealed = await phase('reveal', index)
     for (const g of revealed) {
       assert.ok(g.explanation)
-      assert.equal(g.options.filter(o => o.truth).length, 1)
-      assert.deepEqual(g.options.find(o => o.truth).voters, [ada])
-      assert.deepEqual(new Set(g.options.find(o => o.text === lies[0]).voters), new Set([ben, cleo]))
+      assert.equal(g.options.filter((o) => o.truth).length, 1)
+      assert.deepEqual(g.options.find((o) => o.truth).voters, [ada])
+      assert.deepEqual(new Set(g.options.find((o) => o.text === lies[0]).voters), new Set([ben, cleo]))
       assert.deepEqual(g.results[ada], { points: 11, delta: 16, stake: 5, hit: true, fooled: 2 })
       assert.equal(g.players[ada].points, (index + 1) * 11)
       assert.equal(g.players[ben].coins, 30 - (index + 1) * 2)
@@ -124,7 +142,7 @@ try {
     assert.equal(g.players[ada].fooled, 12)
   }
   host.send({ type: 'again' })
-  await waitFor('Revanche', s => !s.game && s.members.length === 3)
+  await waitFor('Revanche', (s) => !s.game && s.members.length === 3)
   console.log('Drei Geräte, sechs Fragen, Auswertung und Rückkehr in die Lobby bestanden.')
 } finally {
   for (const { ws, send } of peers.reverse()) {

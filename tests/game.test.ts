@@ -1,11 +1,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { createGame, next, normalize, submit, tick, validateCard, validateLie, view, vote } from '../server/game.ts'
+import {
+  createGame,
+  next,
+  normalize,
+  submit,
+  tick,
+  validateCard,
+  validateLie,
+  view,
+  vote,
+} from '../server/game.ts'
 import type { Game } from '../server/game.ts'
 
-const people = ['Cian', 'Lea', 'Noah', 'Mia'].map(id => ({ id, coins: 30 }))
+const people = ['Cian', 'Lea', 'Noah', 'Mia'].map((id) => ({ id, coins: 30 }))
 const deck = Array.from({ length: 6 }, (_, index) => ({
-  id: 'q' + index, category: 'Wörter',
+  id: 'q' + index,
+  category: 'Wörter',
   prompt: index === 0 ? 'Was ist ein Kalfaktor?' : 'Testfrage ' + index,
   answer: 'Ein Gehilfe für einfache Arbeiten',
   aliases: ['Hilfskraft', 'Hilfsarbeiter', 'Gehilfe'],
@@ -19,11 +30,11 @@ function room() {
 }
 
 function byAuthor(game: Game, author: string) {
-  return game.options.find(o => o.authors.includes(author))!.id
+  return game.options.find((o) => o.authors.includes(author))!.id
 }
 
 function truth(game: Game) {
-  return game.options.find(o => o.truth)!.id
+  return game.options.find((o) => o.truth)!.id
 }
 
 test('Der Start verlangt 3–8 verschiedene Personen, einen Gastgeber und sechs spielbare Fragen', () => {
@@ -33,9 +44,30 @@ test('Der Start verlangt 3–8 verschiedene Personen, einen Gastgeber und sechs 
   assert.throws(() => createGame(people, deck, 'Tina', 0))
   assert.throws(() => createGame(people, deck.slice(1), 'Cian', 0))
   assert.throws(() => createGame(people, [...deck.slice(1), deck[1]], 'Cian', 0))
-  assert.throws(() => createGame(people, deck.map(q => ({ ...q, decoys: ['A', 'a', 'B'] })), 'Cian', 0))
-  assert.throws(() => createGame(people, deck.map(q => ({ ...q, decoys: ['A', 'B', 'Hilfskraft'] })), 'Cian', 0))
-  assert.throws(() => createGame(people.map(p => ({ ...p, coins: -1 })), deck, 'Cian', 0))
+  assert.throws(() =>
+    createGame(
+      people,
+      deck.map((q) => ({ ...q, decoys: ['A', 'a', 'B'] })),
+      'Cian',
+      0,
+    ),
+  )
+  assert.throws(() =>
+    createGame(
+      people,
+      deck.map((q) => ({ ...q, decoys: ['A', 'B', 'Hilfskraft'] })),
+      'Cian',
+      0,
+    ),
+  )
+  assert.throws(() =>
+    createGame(
+      people.map((p) => ({ ...p, coins: -1 })),
+      deck,
+      'Cian',
+      0,
+    ),
+  )
   assert.equal(room().deadline, 35_000)
 })
 
@@ -70,9 +102,12 @@ test('Das Rechenbeispiel aus den Spielregeln stimmt für alle vier Personen', ()
     Noah: { points: 0, delta: 0, stake: 0, hit: false, fooled: 0 },
     Mia: { points: 0, delta: -5, stake: 5, hit: false, fooled: 0 },
   })
-  assert.deepEqual(Object.values(state.players).map(p => p.coins), [46, 31, 30, 25])
-  assert.deepEqual(state.options.find(o => o.own)?.voters, ['Mia'])
-  assert.deepEqual(state.options.find(o => o.truth)?.voters, ['Cian'])
+  assert.deepEqual(
+    Object.values(state.players).map((p) => p.coins),
+    [46, 31, 30, 25],
+  )
+  assert.deepEqual(state.options.find((o) => o.own)?.voters, ['Mia'])
+  assert.deepEqual(state.options.find((o) => o.truth)?.voters, ['Cian'])
   assert.equal(state.explanation, deck[0].explanation)
   assert.equal(state.source, deck[0].source)
 })
@@ -99,7 +134,8 @@ test('Auch der Gastgeber kann keine fremden Eingaben, Stimmen, Einsätze oder Fo
   assert.equal(voting.players.Lea.coins, 30)
   assert.equal(voting.players.Lea.votes, 0)
   assert.equal(voting.players.Lea.hits, 0)
-  for (const field of ['lie', 'vote', 'results', 'source', 'explanation']) assert.equal(field in voting, false)
+  for (const field of ['lie', 'vote', 'results', 'source', 'explanation'])
+    assert.equal(field in voting, false)
   assert.equal(voting.options.length, 4)
   for (const option of voting.options) {
     assert.deepEqual(Object.keys(option).sort(), ['id', 'own', 'text'])
@@ -107,15 +143,31 @@ test('Auch der Gastgeber kann keine fremden Eingaben, Stimmen, Einsätze oder Fo
   }
   const personal = view(g, 'Lea')
   assert.deepEqual(personal.vote, { optionId: truth(g), stake: 10 })
-  assert.deepEqual(personal.options.filter(o => o.own).map(o => o.text), ['Krankenpfleger'])
-  assert.deepEqual(personal.options.map(o => o.id), voting.options.map(o => o.id))
+  assert.deepEqual(
+    personal.options.filter((o) => o.own).map((o) => o.text),
+    ['Krankenpfleger'],
+  )
+  assert.deepEqual(
+    personal.options.map((o) => o.id),
+    voting.options.map((o) => o.id),
+  )
 })
 
 test('Wahrheit, Varianten und ungültige Texte werden abgewiesen, danach kann man neu schreiben', () => {
   const g = room()
   assert.equal(normalize('  ÜBERGRÖSSE, Weiß!  '), 'uebergroesse weiss')
-  for (const bad of ['', ' \u200b ', '...!', 'a'.repeat(101), deck[0].answer, 'Gehilfe fuer einfache Arbeiten',
-    'Eine HILFSKRAFT!', 'Hilfs-Arbeiter', 'Ein Ge\u200bhilfe', 'Es ist ein Gehilfe.']) {
+  for (const bad of [
+    '',
+    ' \u200b ',
+    '...!',
+    'a'.repeat(101),
+    deck[0].answer,
+    'Gehilfe fuer einfache Arbeiten',
+    'Eine HILFSKRAFT!',
+    'Hilfs-Arbeiter',
+    'Ein Ge\u200bhilfe',
+    'Es ist ein Gehilfe.',
+  ]) {
     assert.throws(() => submit(g, 'Mia', bad, 20))
   }
   assert.throws(() => submit(g, 'Tina', 'Test', 20))
@@ -135,7 +187,7 @@ test('Gleiche Lügen zählen für beide Autoren, keiner darf darauf tippen und A
   submit(g, 'Noah', 'Müller', 120)
   submit(g, 'Mia', 'MUELLER.', 130)
   assert.equal(g.options.length, 4)
-  assert.equal(new Set(g.options.map(o => normalize(o.text))).size, 4)
+  assert.equal(new Set(g.options.map((o) => normalize(o.text))).size, 4)
   const barrel = byAuthor(g, 'Cian')
   const miller = byAuthor(g, 'Mia')
   assert.equal(byAuthor(g, 'Lea'), barrel)
@@ -146,8 +198,11 @@ test('Gleiche Lügen zählen für beide Autoren, keiner darf darauf tippen und A
   vote(g, 'Lea', truth(g), 0, 160)
   vote(g, 'Noah', barrel, 0, 170)
   vote(g, 'Mia', barrel, 0, 180)
-  assert.deepEqual(Object.values(g.players).map(p => p.points), [6, 11, 3, 3])
-  assert.deepEqual(view(g, 'Noah').options.find(o => o.id === barrel)?.authors, ['Lea', 'Cian'])
+  assert.deepEqual(
+    Object.values(g.players).map((p) => p.points),
+    [6, 11, 3, 3],
+  )
+  assert.deepEqual(view(g, 'Noah').options.find((o) => o.id === barrel)?.authors, ['Lea', 'Cian'])
 })
 
 test('Eine rechtzeitige Eingabe zählt auch nach Prüfung und lässt die vollen 20 Sekunden zum Tippen', () => {
@@ -181,12 +236,17 @@ test('Versäumte Abgaben kosten nichts, Bluffpunkte und Tipps bleiben unabhängi
 })
 
 test('Nur zulässige Antworten und finanzierbare Einsätze zählen, jeder Tipp genau einmal', () => {
-  const g = createGame(people.map(p => ({ ...p, coins: 2 })), deck, 'Cian', 0)
+  const g = createGame(
+    people.map((p) => ({ ...p, coins: 2 })),
+    deck,
+    'Cian',
+    0,
+  )
   assert.throws(() => vote(g, 'Mia', 'nichts', 0, 30))
   tick(g, 35_000)
   assert.equal(g.options.length, 4)
   const good = truth(g)
-  const decoy = g.options.find(o => !o.truth)!.id
+  const decoy = g.options.find((o) => !o.truth)!.id
   for (const stake of [-5, 1, 2.5, 5, 10, Infinity, NaN, '0' as unknown as number]) {
     assert.throws(() => vote(g, 'Mia', good, stake, 36_000))
   }
@@ -248,7 +308,11 @@ test('Sechs Runden bei jeder Gruppengrösse überstehen das Speichern. Gleiche P
     assert.equal(final.index, 5)
     assert.equal(final.players.p0.coins, 120)
     assert.equal(final.players.p1.coins, 60)
-    assert.ok(Object.values(final.players).every(p => p.points === 30 && p.hits === 6 && p.votes === 6 && p.bluffs === 6))
+    assert.ok(
+      Object.values(final.players).every(
+        (p) => p.points === 30 && p.hits === 6 && p.votes === 6 && p.bluffs === 6,
+      ),
+    )
     assert.equal(tick(game, ++time), false)
     assert.throws(() => next(game, 'p0', ++time))
   }

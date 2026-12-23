@@ -9,15 +9,13 @@
     "bindings": [
       { "name": "ROOM", "class_name": "Room" },
       { "name": "ACCOUNTS", "class_name": "Accounts" },
-      { "name": "EDITOR", "class_name": "Editor" }
-    ]
+      { "name": "EDITOR", "class_name": "Editor" },
+    ],
   },
-  "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Room", "Accounts", "Editor"] }
-  ],
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Accounts", "Editor"] }],
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "812381", "simple": { "limit": 60, "period": 60 } },
-    { "name": "LOGIN_LIMIT", "namespace_id": "812382", "simple": { "limit": 12, "period": 60 } }
+    { "name": "LOGIN_LIMIT", "namespace_id": "812382", "simple": { "limit": 12, "period": 60 } },
   ],
-  "vars": { "AI_CHECKS_PER_DAY": "1200", "AI_BATCHES_PER_DAY": "50" }
+  "vars": { "AI_CHECKS_PER_DAY": "1200", "AI_BATCHES_PER_DAY": "50" },
 }

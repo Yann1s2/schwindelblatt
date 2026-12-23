@@ -10,7 +10,9 @@ import type { Accounts, Auth, Profile } from '../server/accounts.ts'
 // only in this test worker so that a Sunday–Monday DST transition is repeatable.
 test('Daily accounts, invitations, reservation, settlement and Zurich dates', async (t) => {
   const source = await readFile(new URL('../server/accounts.ts', import.meta.url), 'utf8')
-  const contents = stripTypeScriptTypes(source) + `
+  const contents =
+    stripTypeScriptTypes(source) +
+    `
       const RealDate = Date
       let clock
       globalThis.Date = class extends RealDate {
@@ -34,20 +36,24 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
       }`
   const mf = new Miniflare({
     cf: false,
-    workers: [{
-      config: {
-        name: 'account-test', compatibilityDate: '2026-12-17',
-        manifest: { mainModule: 'worker.mjs', modules: { 'worker.mjs': { type: 'esm', contents } } },
-        env: { DIRECTORY: { type: 'durable-object', worker: 'account-test', exportName: 'TestAccounts' } },
-        exports: { TestAccounts: { type: 'durable-object', storage: 'sqlite' } },
+    workers: [
+      {
+        config: {
+          name: 'account-test',
+          compatibilityDate: '2026-12-17',
+          manifest: { mainModule: 'worker.mjs', modules: { 'worker.mjs': { type: 'esm', contents } } },
+          env: { DIRECTORY: { type: 'durable-object', worker: 'account-test', exportName: 'TestAccounts' } },
+          exports: { TestAccounts: { type: 'durable-object', storage: 'sqlite' } },
+        },
       },
-    }],
+    ],
   })
   t.after(() => mf.dispose())
   let clock = '2026-03-28T23:00:00Z' // 00:00 on Sunday in Zurich
   async function rpc<T>(method: keyof Accounts | 'dayKey', ...args: unknown[]): Promise<T> {
     const response = await mf.dispatchFetch('https://test.local/', {
-      method: 'POST', body: JSON.stringify([clock, method, ...args]),
+      method: 'POST',
+      body: JSON.stringify([clock, method, ...args]),
     })
     const body = await response.json()
     if (!response.ok) throw new Error((body as { message: string }).message)
@@ -89,10 +95,15 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
   await assert.rejects(reserve('ABC24', [d.profile.id, ...ids]), /schon gestartet/)
   assert.equal((await profile(d)).playedToday, false, 'no partial reservation on conflict')
   const results = ids.map((id, i) => ({
-    id, points: 8, hits: 1, fooled: 1, coins: 38, completed: i !== 2,
+    id,
+    points: 8,
+    hits: 1,
+    fooled: 1,
+    coins: 38,
+    completed: i !== 2,
   }))
   const finish = () => rpc('finish', day, 'ABC23', results)
-  const invalid = results.map((r, i) => i === 2 ? { ...r, coins: -1 } : r)
+  const invalid = results.map((r, i) => (i === 2 ? { ...r, coins: -1 } : r))
   await assert.rejects(rpc('finish', day, 'ABC23', invalid), /Ungültige Wertung/)
   assert.equal((await profile(a)).coins, 30, 'no partial settlement on invalid final entry')
   await finish()

@@ -7,7 +7,10 @@ type Result = { id: string; coins: number; points: number; hits: number; fooled:
 type User = { id: string; name: string; avatar: number; coins: number }
 
 const zurich = new Intl.DateTimeFormat('sv-SE', {
-  timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit',
+  timeZone: 'Europe/Zurich',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
 })
 
 export function dayKey(date = new Date()): string {
@@ -31,8 +34,10 @@ function check(condition: unknown, message: string): asserts condition {
 
 function handle(value: string) {
   const name = typeof value === 'string' ? value.trim().normalize('NFKC') : ''
-  check(/^[\p{L}\p{N}][\p{L}\p{N}_-]{1,15}$/u.test(name),
-    'Wähle 2 bis 16 Zeichen und beginne mit einem Buchstaben oder einer Ziffer.')
+  check(
+    /^[\p{L}\p{N}][\p{L}\p{N}_-]{1,15}$/u.test(name),
+    'Wähle 2 bis 16 Zeichen und beginne mit einem Buchstaben oder einer Ziffer.',
+  )
   return { name, key: name.toLowerCase() }
 }
 
@@ -41,8 +46,10 @@ const sessionHash = (token: string) => crypto.subtle.digest('SHA-256', encode(to
 const randomSalt = () => crypto.getRandomValues(new Uint8Array(16)).buffer
 
 async function derive(password: string, salt: ArrayBuffer) {
-  check(typeof password === 'string' && password.length >= 8 && password.length <= 128,
-    'Dein Passwort braucht 8 bis 128 Zeichen.')
+  check(
+    typeof password === 'string' && password.length >= 8 && password.length <= 128,
+    'Dein Passwort braucht 8 bis 128 Zeichen.',
+  )
   // Hosted Workers cap a single PBKDF2 call at 100,000 iterations.
   // Feed each output into the next call, with a different salt per pass.
   let material = encode(password).buffer
@@ -51,9 +58,16 @@ async function derive(password: string, salt: ArrayBuffer) {
     const domain = new Uint8Array(salt.byteLength + 1)
     domain.set(new Uint8Array(salt))
     domain[salt.byteLength] = pass
-    material = await crypto.subtle.deriveBits({
-      name: 'PBKDF2', hash: 'SHA-256', iterations: 100_000, salt: domain,
-    }, key, 256)
+    material = await crypto.subtle.deriveBits(
+      {
+        name: 'PBKDF2',
+        hash: 'SHA-256',
+        iterations: 100_000,
+        salt: domain,
+      },
+      key,
+      256,
+    )
   }
   return material
 }
@@ -99,7 +113,11 @@ export class Accounts extends DurableObject {
     const id = crypto.randomUUID()
     const added = this.#db.exec(
       'INSERT INTO users (id,name,normalized,salt,verifier) VALUES (?,?,?,?,?) ON CONFLICT(normalized) DO NOTHING',
-      id, name, key, salt, verifier,
+      id,
+      name,
+      key,
+      salt,
+      verifier,
     )
     check(added.rowsWritten > 0, 'Dieser Name ist schon vergeben.')
     return this.#open(id)
@@ -107,9 +125,12 @@ export class Accounts extends DurableObject {
 
   async login(value: string, password: string): Promise<Auth> {
     const { key } = handle(value)
-    const [row] = this.#db.exec<{ id: string; salt: ArrayBuffer; verifier: ArrayBuffer }>(
-      'SELECT id,salt,verifier FROM users WHERE normalized=?', key,
-    ).toArray()
+    const [row] = this.#db
+      .exec<{ id: string; salt: ArrayBuffer; verifier: ArrayBuffer }>(
+        'SELECT id,salt,verifier FROM users WHERE normalized=?',
+        key,
+      )
+      .toArray()
     const verifier = await derive(password, row?.salt ?? randomSalt())
     check(row && crypto.subtle.timingSafeEqual(row.verifier, verifier), 'Name oder Passwort stimmt nicht.')
     return this.#open(row.id)
@@ -134,9 +155,9 @@ export class Accounts extends DurableObject {
     const message = 'Bitte melde dich erneut an.'
     check(typeof token === 'string' && token.length === 72, message)
     const hash = await sessionHash(token)
-    const [session] = this.#db.exec<{ uid: string }>(
-      'SELECT uid FROM sessions WHERE hash=? AND expires>?', hash, Date.now(),
-    ).toArray()
+    const [session] = this.#db
+      .exec<{ uid: string }>('SELECT uid FROM sessions WHERE hash=? AND expires>?', hash, Date.now())
+      .toArray()
     check(session, message)
     return session.uid
   }
@@ -149,7 +170,8 @@ export class Accounts extends DurableObject {
     let count = 0
     let expected = today
     for (const { day } of this.#db.exec<{ day: string }>(
-      'SELECT day FROM attempts WHERE uid=? AND completed=1 ORDER BY day DESC', id,
+      'SELECT day FROM attempts WHERE uid=? AND completed=1 ORDER BY day DESC',
+      id,
     )) {
       if (day !== expected && (count !== 0 || day !== shift(today, -1))) break
       count++
@@ -162,31 +184,61 @@ export class Accounts extends DurableObject {
     const today = dayKey()
     const start = monday(today)
     const user = this.#db.exec<User>('SELECT id,name,avatar,coins FROM users WHERE id=?', id).one()
-    const totals = this.#db.exec<{ games: number; hits: number; fooled: number; points: number; weekPoints: number }>(`
+    const totals = this.#db
+      .exec<{ games: number; hits: number; fooled: number; points: number; weekPoints: number }>(
+        `
       SELECT TOTAL(completed) AS games, TOTAL(hits) AS hits, TOTAL(fooled) AS fooled,
              TOTAL(points) AS points, TOTAL(CASE WHEN day>=? THEN points END) AS weekPoints
       FROM attempts WHERE uid=?
-    `, start, id).one()
-    const [daily] = this.#db.exec<{ room: string; settled: number }>(
-      'SELECT room,settled FROM attempts WHERE uid=? AND day=?', id, today,
-    ).toArray()
+    `,
+        start,
+        id,
+      )
+      .one()
+    const [daily] = this.#db
+      .exec<{ room: string; settled: number }>(
+        'SELECT room,settled FROM attempts WHERE uid=? AND day=?',
+        id,
+        today,
+      )
+      .toArray()
     const profile: Profile = {
-      ...user, ...totals, streak: this.#streak(id, today), unlocked: Math.min(8, totals.games + 1),
-      playedToday: !!daily, ...(daily && !daily.settled ? { todayRoom: daily.room } : {}),
-      friends: [], incoming: [], outgoing: [],
+      ...user,
+      ...totals,
+      streak: this.#streak(id, today),
+      unlocked: Math.min(8, totals.games + 1),
+      playedToday: !!daily,
+      ...(daily && !daily.settled ? { todayRoom: daily.room } : {}),
+      friends: [],
+      incoming: [],
+      outgoing: [],
     }
-    const contacts = this.#db.exec<{ id: string; name: string; avatar: number; sender: string; accepted: number }>(`
+    const contacts = this.#db
+      .exec<{ id: string; name: string; avatar: number; sender: string; accepted: number }>(
+        `
       SELECT u.id,u.name,u.avatar,f.sender,f.accepted FROM friendships f
       JOIN users u ON u.id=CASE WHEN f.sender=? THEN f.recipient ELSE f.sender END
       WHERE f.sender=? OR f.recipient=? ORDER BY u.normalized
-    `, id, id, id).toArray()
+    `,
+        id,
+        id,
+        id,
+      )
+      .toArray()
     for (const contact of contacts) {
       if (contact.accepted) {
-        const { weekPoints } = this.#db.exec<{ weekPoints: number }>(
-          'SELECT TOTAL(points) AS weekPoints FROM attempts WHERE uid=? AND day>=?', contact.id, start,
-        ).one()
+        const { weekPoints } = this.#db
+          .exec<{ weekPoints: number }>(
+            'SELECT TOTAL(points) AS weekPoints FROM attempts WHERE uid=? AND day>=?',
+            contact.id,
+            start,
+          )
+          .one()
         profile.friends.push({
-          name: contact.name, avatar: contact.avatar, weekPoints, streak: this.#streak(contact.id, today),
+          name: contact.name,
+          avatar: contact.avatar,
+          weekPoints,
+          streak: this.#streak(contact.id, today),
         })
       } else {
         const pending = contact.sender === id ? profile.outgoing : profile.incoming
@@ -198,9 +250,9 @@ export class Accounts extends DurableObject {
   }
 
   #contact(name: string, self: string) {
-    const [other] = this.#db.exec<{ id: string }>(
-      'SELECT id FROM users WHERE normalized=?', handle(name).key,
-    ).toArray()
+    const [other] = this.#db
+      .exec<{ id: string }>('SELECT id FROM users WHERE normalized=?', handle(name).key)
+      .toArray()
     check(other, 'Unter diesem Namen gibt es kein Konto.')
     check(other.id !== self, 'Gib den Namen einer anderen Person ein.')
     return other.id
@@ -210,7 +262,9 @@ export class Accounts extends DurableObject {
     const id = await this.#identify(token)
     const other = this.#contact(name, id)
     // Only the recipient can turn a pending invitation into a friendship.
-    const reverse = this.#db.exec('SELECT 1 FROM friendships WHERE sender=? AND recipient=?', other, id).toArray()
+    const reverse = this.#db
+      .exec('SELECT 1 FROM friendships WHERE sender=? AND recipient=?', other, id)
+      .toArray()
     if (reverse.length) {
       this.#db.exec('UPDATE friendships SET accepted=1 WHERE sender=? AND recipient=?', other, id)
     } else {
@@ -222,15 +276,23 @@ export class Accounts extends DurableObject {
   async removeFriend(token: string, name: string) {
     const id = await this.#identify(token)
     const other = this.#contact(name, id)
-    this.#db.exec('DELETE FROM friendships WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',
-      id, other, other, id)
+    this.#db.exec(
+      'DELETE FROM friendships WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',
+      id,
+      other,
+      other,
+      id,
+    )
     return this.#profile(id)
   }
 
   async avatar(token: string, avatar: number) {
     const id = await this.#identify(token)
     const current = this.#profile(id)
-    check(Number.isInteger(avatar) && avatar >= 0 && avatar < current.unlocked, 'Dieser Avatar ist noch gesperrt.')
+    check(
+      Number.isInteger(avatar) && avatar >= 0 && avatar < current.unlocked,
+      'Dieser Avatar ist noch gesperrt.',
+    )
     this.#db.exec('UPDATE users SET avatar=? WHERE id=?', avatar, id)
     return { ...current, avatar }
   }
@@ -239,30 +301,52 @@ export class Accounts extends DurableObject {
   // a client-supplied result, account ID, day or starting balance.
   reserve(day: string, room: string, ids: string[]): Record<string, number> {
     check(day === dayKey(), 'Die Tagesausgabe hat gewechselt. Öffnet einen neuen Raum.')
-    check(ids.length >= 3 && ids.length <= 8 && new Set(ids).size === ids.length, 'Jede Person braucht ein eigenes Konto.')
+    check(
+      ids.length >= 3 && ids.length <= 8 && new Set(ids).size === ids.length,
+      'Jede Person braucht ein eigenes Konto.',
+    )
     return this.ctx.storage.transactionSync(() => {
       const now = Date.now()
-      const retry = this.#db.exec<{ uid: string; startCoins: number; settled: number }>(
-        'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?', day, room,
-      ).toArray()
+      const retry = this.#db
+        .exec<{ uid: string; startCoins: number; settled: number }>(
+          'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?',
+          day,
+          room,
+        )
+        .toArray()
       if (retry.length) {
-        check(retry.length === ids.length && retry.every(r => !r.settled && ids.includes(r.uid)),
-          'Diese Tagespartie hat bereits stattgefunden.')
-        return Object.fromEntries(retry.map(r => [r.uid, r.startCoins]))
+        check(
+          retry.length === ids.length && retry.every((r) => !r.settled && ids.includes(r.uid)),
+          'Diese Tagespartie hat bereits stattgefunden.',
+        )
+        return Object.fromEntries(retry.map((r) => [r.uid, r.startCoins]))
       }
       const balances: Record<string, number> = {}
       for (const uid of ids) {
         const [user] = this.#db.exec<User>('SELECT id,name,avatar,coins FROM users WHERE id=?', uid).toArray()
         check(user, 'Für das Daily müssen alle angemeldet sein.')
-        const [previous] = this.#db.exec<{ day: string }>(
-          'SELECT day FROM attempts WHERE uid=? AND (day=? OR (settled=0 AND reserved>?)) LIMIT 1',
-          uid, day, now - 7_200_000,
-        ).toArray()
-        check(!previous, previous?.day === day
-          ? `${user.name} hat das heutige Daily schon gestartet.`
-          : `${user.name} hat noch eine offene Partie von gestern.`)
-        this.#db.exec('INSERT INTO attempts (uid,day,room,startCoins,reserved) VALUES (?,?,?,?,?)',
-          uid, day, room, user.coins, now)
+        const [previous] = this.#db
+          .exec<{ day: string }>(
+            'SELECT day FROM attempts WHERE uid=? AND (day=? OR (settled=0 AND reserved>?)) LIMIT 1',
+            uid,
+            day,
+            now - 7_200_000,
+          )
+          .toArray()
+        check(
+          !previous,
+          previous?.day === day
+            ? `${user.name} hat das heutige Daily schon gestartet.`
+            : `${user.name} hat noch eine offene Partie von gestern.`,
+        )
+        this.#db.exec(
+          'INSERT INTO attempts (uid,day,room,startCoins,reserved) VALUES (?,?,?,?,?)',
+          uid,
+          day,
+          room,
+          user.coins,
+          now,
+        )
         balances[uid] = user.coins
       }
       return balances
@@ -271,22 +355,44 @@ export class Accounts extends DurableObject {
 
   finish(day: string, room: string, results: Result[]) {
     this.ctx.storage.transactionSync(() => {
-      const rows = this.#db.exec<{ uid: string; startCoins: number; settled: number }>(
-        'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?', day, room,
-      ).toArray()
-      check(rows.length > 0 && results.length === rows.length && new Set(results.map(r => r.id)).size === rows.length,
-        'Die Wertung ist unvollständig.')
+      const rows = this.#db
+        .exec<{ uid: string; startCoins: number; settled: number }>(
+          'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?',
+          day,
+          room,
+        )
+        .toArray()
+      check(
+        rows.length > 0 &&
+          results.length === rows.length &&
+          new Set(results.map((r) => r.id)).size === rows.length,
+        'Die Wertung ist unvollständig.',
+      )
       for (const result of results) {
-        const row = rows.find(r => r.uid === result.id)
+        const row = rows.find((r) => r.uid === result.id)
         check(row, 'Das Konto gehört nicht zu diesem Daily.')
         if (row.settled) continue
         const { id, coins, completed, points, hits, fooled } = result
-        check([coins, points, hits, fooled].every(n => Number.isSafeInteger(n) && n >= 0)
-          && typeof completed === 'boolean', 'Ungültige Wertung.')
-        this.#db.exec('UPDATE users SET coins=MAX(0,coins+?) WHERE id=?',
-          coins - row.startCoins + (completed ? 5 : 0), id)
-        this.#db.exec(`UPDATE attempts SET settled=1,completed=?,points=?,hits=?,fooled=?
-                       WHERE uid=? AND day=?`, Number(completed), points, hits, fooled, id, day)
+        check(
+          [coins, points, hits, fooled].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+            typeof completed === 'boolean',
+          'Ungültige Wertung.',
+        )
+        this.#db.exec(
+          'UPDATE users SET coins=MAX(0,coins+?) WHERE id=?',
+          coins - row.startCoins + (completed ? 5 : 0),
+          id,
+        )
+        this.#db.exec(
+          `UPDATE attempts SET settled=1,completed=?,points=?,hits=?,fooled=?
+                       WHERE uid=? AND day=?`,
+          Number(completed),
+          points,
+          hits,
+          fooled,
+          id,
+          day,
+        )
       }
     })
   }
