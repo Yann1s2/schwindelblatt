@@ -31,7 +31,8 @@ function check(condition: unknown, message: string): asserts condition {
 
 function handle(value: string) {
   const name = typeof value === 'string' ? value.trim().normalize('NFKC') : ''
-  check(/^[\p{L}\p{N}_-]{2,16}$/u.test(name), 'Wähle 2 bis 16 Buchstaben, Ziffern, Bindestriche oder Unterstriche.')
+  check(/^[\p{L}\p{N}][\p{L}\p{N}_-]{1,15}$/u.test(name),
+    'Wähle 2 bis 16 Zeichen und beginne mit einem Buchstaben oder einer Ziffer.')
   return { name, key: name.toLowerCase() }
 }
 

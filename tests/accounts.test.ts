@@ -57,6 +57,7 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
   const profile = (auth: Auth) => rpc<Profile>('profile', auth.token)
   const day = '2026-03-29'
   assert.equal(await rpc('dayKey'), day)
+  await assert.rejects(register('-Noah'), /Buchstaben oder einer Ziffer/)
   const a = await register('Zoë')
   const b = await register('Noah')
   const c = await register('Cian')
