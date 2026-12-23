@@ -381,7 +381,9 @@ function Round({ s, link }: { s: Snapshot; link: RoomLink }) {
             </div>
           ) : (
             <p className="prompt">
-              {g.vote ? 'Tipp abgegeben. Gleich wird aufgedeckt.' : 'Welche Antwort stimmt? Wähle eine aus.'}
+              {g.vote
+                ? 'Tipp abgegeben. Gleich wird aufgedeckt.'
+                : 'Welche der ' + g.options.length + ' Antworten stimmt?'}
             </p>
           )}
           {result && (
@@ -464,10 +466,16 @@ function Round({ s, link }: { s: Snapshot; link: RoomLink }) {
               </div>
               <button
                 className="btn wide"
+                aria-label="Tipp abgeben"
                 disabled={disabled || !selection}
                 onClick={() => link.send('vote', { optionId: selection, stake })}
               >
-                Tipp abgeben <Check size={18} />
+                {selection && g.options.length > 5
+                  ? 'Tipp ' +
+                    String.fromCharCode(65 + g.options.findIndex((o) => o.id === selection)) +
+                    ' abgeben'
+                  : 'Tipp abgeben'}{' '}
+                <Check size={18} />
               </button>
             </div>
           )}

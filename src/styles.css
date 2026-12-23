@@ -1393,9 +1393,18 @@ details[open] summary svg {
   .vote .options:has(.option:nth-child(6)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .controls {
-    max-width: 570px;
-    margin: auto;
+  .vote:has(.option:nth-child(6)) .controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: center;
+    gap: 20px;
+  }
+  .vote:has(.option:nth-child(6)) .controls .stake {
+    margin: 0;
+  }
+  .vote:has(.option:nth-child(6)) .option {
+    font-size: 15px;
+    padding: 11px 14px;
   }
 }
 @media (max-height: 760px) and (max-width: 600px) {
