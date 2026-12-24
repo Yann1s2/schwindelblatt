@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { matches, generate } from '../server/luna.ts'
+import { reviewBluff, generate } from '../server/luna.ts'
 import { questions } from '../server/questions.ts'
 
 test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fragen', async (t) => {
@@ -12,6 +12,11 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
     assert.equal(payload.model, 'gpt-6-luna')
     if (url.endsWith('/responses')) {
       assert.equal(payload.store, false)
+      if (payload.text.format.name === 'bluff') {
+        const input = JSON.parse(payload.input)
+        assert.deepEqual(Object.keys(input), ['Frage', 'Lösung', 'Varianten', 'Eingabe'])
+        return reply(input.Eingabe, true)
+      }
       const text = JSON.stringify({
         questions: [sample, questions[1], { ...sample, decoys: [sample.answer] }],
       })
@@ -22,7 +27,7 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
       assert.deepEqual(Object.keys(input), ['Frage', 'Lösung', 'Varianten', 'Eingabe'])
     return Response.json({ answers: [{ probability: 0.98 }, { probability: 0.2 }] })
   })
-  assert.equal(await matches('test', sample, 'Eine Person, die einfache Dienste erledigt'), true)
+  assert.equal((await reviewBluff('test', sample, 'Eine Person, die einfache Dienste erledigt')).matches, true)
   const result = await generate('test', ['Wörter', 'Wörter', 'Wörter'], [])
   assert.equal(result.length, 1)
   assert.equal(result[0].prompt, sample.prompt)
@@ -30,6 +35,26 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
   assert.match(result[0].id, /^ai-[0-9a-f]{16}$/)
   assert.deepEqual(
     calls.map((s) => s.split('/').at(-1)),
-    ['decisions', 'responses', 'decisions'],
+    ['responses', 'responses', 'decisions'],
   )
+})
+
+function reply(text: string, matches = false) {
+  return Response.json({ output: [{ content: [{ type: 'output_text', text: JSON.stringify({ matches, text }) }] }] })
+}
+
+test('Kurze Korrekturen bleiben erhalten, riskante Änderungen nicht', async t => {
+  let proposed = ''
+  t.mock.method(globalThis, 'fetch', async () => reply(proposed))
+  for (const [input, suggestion, accept] of [
+    ['eine seltene vogel art', 'Eine seltene Vogelart', true],
+    ['ein werkzeig für buchbinder', 'Ein Werkzeug für Buchbinder', true],
+    ['kein altes Messgerät', 'Ein altes Messgerät', false],
+    ['Ein Gerät von 1902', 'Ein Gerät von 1903', false],
+    ['Eine Sägemaschine', 'Ein Gehilfe für einfache Arbeiten', false],
+    ['Ein winziges Tier', 'x'.repeat(101), false],
+  ] as const) {
+    proposed = suggestion
+    assert.equal((await reviewBluff('test', questions[0], input)).text, accept ? suggestion : input)
+  }
 })

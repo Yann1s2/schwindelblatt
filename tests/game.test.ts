@@ -317,3 +317,10 @@ test('Sechs Runden bei jeder Gruppengrösse überstehen das Speichern. Gleiche P
     assert.throws(() => next(game, 'p0', ++time))
   }
 })
+
+test('Wahrheit, Lügen und Füllantworten haben dieselbe Schreibweise', () => {
+  const g = createGame(people, deck.map(q => ({...q, answer:'eine Straße.', decoys:['eine Gasse.', 'ein Weg.', 'ein Platz.']})), 'Cian', 0)
+  for (const {id} of people) submit(g, id, 'eine Brücke.', 1)
+  assert.deepEqual(g.options.map(o=>o.text).sort(), ['Eine Strasse','Eine Brücke','Eine Gasse','Ein Weg'].sort())
+  assert.equal(g.options.find(o=>o.text==='Eine Brücke')?.authors.length,4)
+})

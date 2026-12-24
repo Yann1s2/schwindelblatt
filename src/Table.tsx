@@ -440,6 +440,9 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
                 <div className="editor">
                   <textarea
                     id="lie"
+                    lang="de-CH"
+                    spellCheck={true}
+                    autoCapitalize="sentences"
                     value={lie}
                     required
                     maxLength={100}

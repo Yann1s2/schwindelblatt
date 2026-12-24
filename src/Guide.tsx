@@ -160,7 +160,7 @@ export function Privacy({ close }: { close: () => void }) {
         <div>
           <h3>KI-Prüfung</h3>
           <p>
-            In Party und Daily kann OpenAI prüfen, ob dein Bluff die Frage richtig beantwortet. Dazu senden
+            In Party und Daily kann OpenAI beim Abschicken Tippfehler korrigieren und deinen Bluff auf Richtigkeit prüfen. Dazu senden
             wir Frage, Lösung, Varianten und Blufftext an OpenAI. Deinen Spielnamen und deine Kontodaten
             senden wir dabei nicht mit. Bei Ausfällen oder ausgeschöpftem Tageslimit prüft der Spielserver
             bekannte Varianten.
