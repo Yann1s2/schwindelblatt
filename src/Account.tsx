@@ -89,7 +89,8 @@ export function Account({ profile, onChange, onResume }: AccountProps) {
       <div className="account-panel">
         <h2 id="modal-heading">{signup ? 'Konto erstellen' : 'Anmelden'}</h2>
         <p className="account-hint">
-          Dein Konto speichert deine Punkte, Münzen und Serie im Daily. Für eine Party reicht ein Gastname.
+          Party und Daily kannst du als Gast spielen. Melde dich vor dem Daily an, um dein Guthaben zu
+          behalten und deine Wochenpunkte mit Freunden zu vergleichen.
         </p>
         <form className="account-form" onSubmit={authenticate} aria-busy={busy}>
           <label>
@@ -108,7 +109,8 @@ export function Account({ profile, onChange, onResume }: AccountProps) {
           </label>
           {signup && (
             <p className="account-help">
-              2–16 Buchstaben oder Zahlen. Ab dem zweiten Zeichen sind auch - und _ erlaubt.
+              2–16 Buchstaben oder Zahlen. Ab dem zweiten Zeichen sind auch - und _ erlaubt. Deine bisherigen
+              Partien als Gast bleiben getrennt.
             </p>
           )}
           <div>
@@ -135,6 +137,11 @@ export function Account({ profile, onChange, onResume }: AccountProps) {
               </button>
             </div>
           </div>
+          {signup && (
+            <p className="account-help">
+              Bewahre dein Passwort gut auf. Du kannst es nicht per E-Mail zurücksetzen.
+            </p>
+          )}
           {alert}
           <button className="btn wide" disabled={busy}>
             {busy ? 'Einen Moment …' : signup ? 'Konto erstellen' : 'Anmelden'}
@@ -297,8 +304,8 @@ export function Account({ profile, onChange, onResume }: AccountProps) {
             </div>
             {!profile.incoming.length && !profile.outgoing.length && !profile.friends.length && (
               <p className="account-hint">
-                Gib einen Spielnamen ein. Sobald die andere Person annimmt, seht ihr hier eure Wochenpunkte
-                und Serien.
+                Frag die andere Person nach ihrem Kontonamen. Gastnamen können gleich lauten. Sobald ihr
+                befreundet seid, seht ihr hier eure Wochenpunkte und Serien.
               </p>
             )}
             {profile.incoming.map((name) => (

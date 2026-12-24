@@ -19,7 +19,13 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
         static now() { return RealDate.parse(clock) }
         constructor(...args) { super(...(args.length ? args : [clock])) }
       }
-      export class TestAccounts extends Accounts { setClock(date) { clock = date } }
+      export class TestAccounts extends Accounts {
+        setClock(date) { clock = date }
+        async cleanupGuests() {
+          await super.alarm()
+          return this.ctx.storage.sql.exec("SELECT COUNT(*) AS remaining FROM guest_attempts").one().remaining
+        }
+      }
       export default {
         async fetch(req, env) {
           const [date, method, ...args] = await req.json()
@@ -50,7 +56,7 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
   })
   t.after(() => mf.dispose())
   let clock = '2026-03-28T23:00:00Z' // 00:00 on Sunday in Zurich
-  async function rpc<T>(method: keyof Accounts | 'dayKey', ...args: unknown[]): Promise<T> {
+  async function rpc<T>(method: keyof Accounts | 'dayKey' | 'cleanupGuests', ...args: unknown[]): Promise<T> {
     const response = await mf.dispatchFetch('https://test.local/', {
       method: 'POST',
       body: JSON.stringify([clock, method, ...args]),
@@ -141,4 +147,24 @@ test('Daily accounts, invitations, reservation, settlement and Zurich dates', as
   assert.equal((await profile(a)).streak, 0)
   clock = '2026-05-01T10:00:00Z'
   await assert.rejects(profile(a), /erneut an/)
+
+  // Use future dates so the real alarm timer will not run ahead of our mock clock.
+  clock = '2099-06-01T21:59:59Z'
+  const guests = ['a', 'b', 'c'].map((char) => 'guest-' + char.repeat(64))
+  const reserveGuests = (room: string, seats = guests) =>
+    rpc('reserve', '2099-06-01', room, seats, ['Zoë', 'Noah', 'Cian'])
+  const races = await Promise.allSettled([reserveGuests('ABCDE'), reserveGuests('FGHJK')])
+  assert.equal(races.filter((result) => result.status === 'fulfilled').length, 1)
+  const extra = 'guest-' + 'd'.repeat(64)
+  await assert.rejects(reserveGuests('MNPRS', [extra, ...guests.slice(1)]), /schon gestartet/)
+  assert.deepEqual(await rpc('guestStatus', extra), { playedToday: false })
+  await assert.rejects(rpc('guestStatus', a.profile.id), /Ungültige Gastkennung/)
+  clock = '2099-06-01T22:00:00Z'
+  assert.deepEqual(await rpc('guestStatus', guests[0]), { playedToday: false })
+  assert.equal(await rpc('cleanupGuests'), 3)
+  await rpc('reserve', '2099-06-02', 'CMKL3', guests, ['Zoë', 'Noah', 'Cian'])
+  clock = '2099-06-03T00:00:00Z'
+  assert.equal(await rpc('cleanupGuests'), 3)
+  clock = '2099-06-04T00:00:00Z'
+  assert.equal(await rpc('cleanupGuests'), 0)
 })

@@ -166,6 +166,7 @@ export class Room extends DurableObject<Bindings> {
           t.day,
           t.code,
           t.seats.map((s) => s.id),
+          t.seats.map((s) => s.name),
         )
       } else
         cards = deal(

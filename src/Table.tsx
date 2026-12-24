@@ -8,15 +8,15 @@ import {
   Crown,
   ExternalLink,
   LoaderCircle,
-  PenLine,
+  Share2,
   QrCode,
-  Send,
+  ChevronDown,
   Trophy,
   Users,
   X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
-import { Avatar } from './Art.tsx'
+import { Avatar, Chameleon } from './Art.tsx'
 import type { RoomLink } from './api.ts'
 import type { Snapshot } from '../shared/protocol.ts'
 
@@ -83,6 +83,25 @@ function Lobby({ s, link }: { s: Snapshot; link: RoomLink }) {
           <button className="under" onClick={() => copy(url)}>
             {copied === url ? 'Link kopiert!' : 'Einladungslink kopieren'}
           </button>
+          {typeof navigator.share === 'function' && (
+            <button
+              className="under"
+              onClick={async () => {
+                try {
+                  await navigator.share({
+                    title: 'Schwindelblatt',
+                    text: 'Spiel mit in Raum ' + s.code + '!',
+                    url,
+                  })
+                } catch (err) {
+                  if (!(err instanceof DOMException && err.name === 'AbortError')) void copy(url)
+                }
+              }}
+            >
+              <Share2 size={16} />
+              Einladung teilen
+            </button>
+          )}
         </div>
       </div>
       {manual && (
@@ -162,12 +181,12 @@ function Lobby({ s, link }: { s: Snapshot; link: RoomLink }) {
           Spielleitung übernehmen
         </button>
       )}
-      {s.mode === 'daily' && <small>Eine gewertete Partie pro Tag. Jedes Konto spielt für sich.</small>}
+      {s.mode === 'daily' && <small>Ein Versuch pro Tag und Konto, als Gast pro Browser.</small>}
     </section>
   )
 }
 
-function End({ s, link, home }: { s: Snapshot; link: RoomLink; home: () => void }) {
+function End({ s, link, home, debug }: { debug: boolean; s: Snapshot; link: RoomLink; home: () => void }) {
   const game = s.game!
   const sorted = [...s.members].sort((a, b) => game.players[b.id].points - game.players[a.id].points)
   const max = game.players[sorted[0].id].points
@@ -235,7 +254,7 @@ function End({ s, link, home }: { s: Snapshot; link: RoomLink; home: () => void 
       {s.mode === 'party' ? (
         again ? (
           <button className="btn wide" onClick={() => link.send('again')}>
-            Revanche im selben Raum <ArrowRight size={20} />
+            {debug ? 'Noch einmal testen' : 'Revanche im selben Raum'} <ArrowRight size={20} />
           </button>
         ) : (
           <p>Die Spielleitung kann eine Revanche starten.</p>
@@ -243,7 +262,7 @@ function End({ s, link, home }: { s: Snapshot; link: RoomLink; home: () => void 
       ) : (
         <p>
           {s.saved
-            ? 'Tageswertung gespeichert. Die nächste Ausgabe kommt um Mitternacht in Zürich.'
+            ? 'Tagesausgabe abgeschlossen. Die nächste Ausgabe kommt um Mitternacht in Zürich.'
             : 'Tageswertung wird gespeichert …'}
         </p>
       )}
@@ -254,14 +273,14 @@ function End({ s, link, home }: { s: Snapshot; link: RoomLink; home: () => void 
   )
 }
 
-function Round({ s, link }: { s: Snapshot; link: RoomLink }) {
+function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLink }) {
   const g = s.game!
   const p = g.players[s.me]
   const [lie, setLie] = useState('')
   const [stake, setStake] = useState(0)
   const [selection, select] = useState('')
   const [clock, setClock] = useState(Date.now())
-  const remaining = Math.max(0, g.deadline - (clock + link.offset))
+  const remaining = Math.max(0, g.deadline - (paused ? s.now : clock + link.offset))
   const seconds = Math.ceil(remaining / 1000)
   const write = g.phase === 'write',
     reveal = g.phase === 'reveal'
@@ -273,250 +292,317 @@ function Round({ s, link }: { s: Snapshot; link: RoomLink }) {
   const truth = g.options.find((o) => o.truth)
   const disabled = !link.online || !!link.busy || !seconds
   useEffect(() => {
-    const timer = setInterval(() => setClock(Date.now()), 150)
+    if (paused) return
+    setClock(Date.now())
+    const timer = setInterval(() => setClock(Date.now()), 180)
     return () => clearInterval(timer)
-  }, [])
-  return (
-    <section className={'round ' + g.phase}>
-      <div className="row">
-        <span className="kicker">
-          Runde {g.index + 1}/6 · {g.question.category}
-        </span>
-        <strong>
-          {p.points} Pkt. <Coins size={16} /> {p.coins}
-        </strong>
-      </div>
-      {!reveal ? (
-        <div className={'countdown' + (seconds <= 5 ? ' urgent' : '')}>
-          <div>
-            <i style={{ transform: 'scaleX(' + Math.min(1, remaining / (write ? 35000 : 20000)) + ')' }} />
-          </div>
-          <b>{seconds} s</b>
-        </div>
-      ) : (
-        <div className="rule" />
-      )}
-      <h2>{g.question.prompt}</h2>
-      {write ? (
-        g.lie ? (
-          <div className="sent">
-            <Check />
-            <h3>Lüge abgegeben</h3>
-            <p>«{g.lie}»</p>
-            <small>Gleich wird getippt. Deine Antwort ist für dich gesperrt.</small>
-          </div>
-        ) : (
-          <form
-            className="write"
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!disabled && lie.trim()) link.send('lie', { text: lie })
-            }}
-          >
-            <label htmlFor="lie">
-              <PenLine size={17} /> Erfinde eine glaubwürdige falsche Antwort.
-            </label>
-            <div className="editor">
-              <textarea
-                id="lie"
-                value={lie}
-                maxLength={100}
-                rows={3}
-                readOnly={!!link.busy}
-                placeholder="Deine Lüge …"
-                onChange={(e) => {
-                  setLie(e.target.value)
-                  link.setError('')
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault()
-                    e.currentTarget.form?.requestSubmit()
-                  }
-                }}
-              />
-              <small>{lie.length}/100</small>
-            </div>
-            {link.error && (
-              <p role="alert" className="warning">
-                {link.error}
-              </p>
-            )}
-            <button className="btn wide" disabled={disabled || !lie.trim()}>
-              {link.busy ? (
-                <>
-                  <LoaderCircle className="spin" size={18} />
-                  Wird geprüft …
-                </>
-              ) : (
-                <>
-                  Lüge abgeben <Send size={18} />
-                </>
-              )}
-            </button>
-          </form>
-        )
-      ) : (
-        <>
-          {reveal && result ? (
-            <div className="solution">
-              <small>
-                <Check size={16} />
-                {truth && String.fromCharCode(65 + g.options.indexOf(truth))} · Die Wahrheit
-              </small>
-              <h3>{truth?.text}</h3>
-              <p>{g.explanation}</p>
-              {g.source ? (
-                <a href={g.source} target="_blank" rel="noopener noreferrer">
-                  Quelle <ExternalLink size={13} />
-                </a>
-              ) : (
-                <small>KI-Frage von Luna · Angaben können Fehler enthalten.</small>
-              )}
-              <div className="right-votes">
-                {truth?.voters?.length
-                  ? 'Richtig getippt von ' + names(truth.voters)
-                  : 'Niemand hat richtig getippt.'}
-              </div>
-            </div>
-          ) : (
-            <p className="prompt">
-              {g.vote
-                ? 'Tipp abgegeben. Gleich wird aufgedeckt.'
-                : 'Welche der ' + g.options.length + ' Antworten stimmt?'}
-            </p>
-          )}
-          {result && (
-            <div className="score">
-              <div>
-                <b>
-                  <Gain value={result.points} /> Punkte
-                </b>
-                <small>
-                  {result.hit ? '5 für den Treffer' : g.vote ? 'Falsch getippt' : 'Kein Tipp'} ·{' '}
-                  {result.fooled} × 3 für Bluffs
-                </small>
-              </div>
-              <div>
-                <b>
-                  <Gain value={result.delta} /> Münzen
-                </b>
-                <small>
-                  {result.points} Punkte{' '}
-                  {result.stake ? (result.hit ? '+ ' : '− ') + result.stake + ' Einsatz' : '· kein Einsatz'}
-                </small>
-              </div>
-            </div>
-          )}
-          <div className="options">
-            {g.options.map((o, i) => {
-              if (reveal && o.truth) return null
-              const chosen = (g.vote?.optionId || selection) === o.id
-              return (
-                <motion.button
-                  key={o.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.035 }}
-                  disabled={!!g.vote || o.own || reveal || disabled}
-                  aria-pressed={chosen}
-                  onClick={() => {
-                    select(o.id)
-                    link.setError('')
-                  }}
-                  className={'option' + (chosen ? ' chosen' : '') + (o.own ? ' own' : '')}
-                >
-                  <span className="letter">{String.fromCharCode(65 + i)}</span>
-                  <span>
-                    {o.text}
-                    {reveal ? (
-                      <small>
-                        {o.own && o.authors?.length === 1
-                          ? 'Deine Lüge'
-                          : o.authors?.length
-                            ? 'Von ' + names(o.authors)
-                            : 'Vom Spiel'}{' '}
-                        · {o.voters?.length ? 'Getippt von ' + names(o.voters) : 'Keine Stimmen'}
-                      </small>
-                    ) : (
-                      o.own && <small>Deine Lüge</small>
-                    )}
-                  </span>
-                  {chosen && <span className="marker">{reveal ? 'Dein Tipp' : <Check size={18} />}</span>}
-                </motion.button>
-              )
-            })}
-          </div>
-          {!reveal && !g.vote && (
-            <div className="controls">
-              <div className="stake">
-                <span>
-                  Einsatz <Coins size={16} />
-                </span>
-                {[0, 2, 5, 10].map((n) => (
-                  <button
-                    key={n}
-                    aria-pressed={stake === n}
-                    disabled={p.coins < n || disabled}
-                    onClick={() => setStake(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="btn wide"
-                aria-label="Tipp abgeben"
-                disabled={disabled || !selection}
-                onClick={() => link.send('vote', { optionId: selection, stake })}
-              >
-                {selection && g.options.length > 5
-                  ? 'Tipp ' +
-                    String.fromCharCode(65 + g.options.findIndex((o) => o.id === selection)) +
-                    ' abgeben'
-                  : 'Tipp abgeben'}{' '}
-                <Check size={18} />
-              </button>
-            </div>
-          )}
-          {reveal && (
-            <button
-              className="btn wide advance"
-              disabled={!canNext || !link.online || !!link.busy}
-              onClick={() => link.send('next')}
+  }, [paused])
+  const victims = g.options.find((o) => o.own)?.voters ?? []
+  const caught = new Intl.ListFormat('de-CH').format(
+    victims.map((id) => s.members.find((m) => m.id === id)?.name ?? ''),
+  )
+  const fooled = result?.fooled ?? 0
+  const heading = reveal
+    ? fooled
+      ? 'Perfekt getarnt!'
+      : result?.hit
+        ? 'Gut erkannt!'
+        : 'Aufgeflogen!'
+    : g.question.prompt
+  const options = (
+    <>
+      {' '}
+      <div className="options">
+        {g.options.map((o, i) => {
+          if (reveal && o.truth) return null
+          const chosen = (g.vote?.optionId || selection) === o.id
+          return (
+            <motion.button
+              key={o.id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.035 }}
+              disabled={!!g.vote || o.own || reveal || disabled}
+              aria-pressed={chosen}
+              onClick={() => {
+                select(o.id)
+                link.setError('')
+              }}
+              className={'option' + (chosen ? ' chosen' : '') + (o.own ? ' own' : '')}
             >
-              {canNext ? (
-                <>
-                  {g.index === 5 ? 'Zur Rangliste' : 'Nächste Frage'}
-                  <ArrowRight size={18} />
-                </>
-              ) : (
-                'Spielleitung blättert weiter · ' + seconds + ' s'
-              )}
-            </button>
-          )}
-        </>
-      )}
-      {!reveal && (
-        <div className="submitted" role="status">
-          <div>
-            {s.members.map((m) => (
-              <span
-                title={m.name + (g.players[m.id].done ? ' · fertig' : '')}
-                key={m.id}
-                className={g.players[m.id].done ? 'done' : ''}
-              >
-                <Avatar index={m.avatar} size={25} />
+              <span className="letter">{String.fromCharCode(65 + i)}</span>
+              <span>
+                {o.text}
+                {reveal ? (
+                  <small>
+                    {o.own && o.authors?.length === 1
+                      ? 'Deine Lüge'
+                      : o.authors?.length
+                        ? 'Von ' + names(o.authors)
+                        : 'Vom Spiel'}{' '}
+                    · {o.voters?.length ? 'Getippt von ' + names(o.voters) : 'Keine Stimmen'}
+                  </small>
+                ) : (
+                  o.own && <small>Deine Lüge</small>
+                )}
               </span>
+              {chosen && <span className="marker">{reveal ? 'Dein Tipp' : <Check size={18} />}</span>}
+            </motion.button>
+          )
+        })}
+      </div>
+      {!reveal && !g.vote && (
+        <div className="controls">
+          <div className="stake">
+            <span>
+              Einsatz <Coins size={16} />
+            </span>
+            {[0, 2, 5, 10].map((n) => (
+              <button
+                key={n}
+                aria-pressed={stake === n}
+                disabled={p.coins < n || disabled}
+                onClick={() => setStake(n)}
+              >
+                {n}
+              </button>
             ))}
           </div>
-          {done} von {s.members.length} {write ? 'fertig' : 'getippt'}
+          <button
+            className="btn wide"
+            aria-label="Tipp abgeben"
+            disabled={disabled || !selection}
+            onClick={() => link.send('vote', { optionId: selection, stake })}
+          >
+            {selection && g.options.length > 5
+              ? 'Tipp ' +
+                String.fromCharCode(65 + g.options.findIndex((o) => o.id === selection)) +
+                ' abgeben'
+              : 'Tipp abgeben'}{' '}
+            <Check size={18} />
+          </button>
         </div>
       )}
+    </>
+  )
+  return (
+    <section className={'round ' + g.phase}>
+      <div className="playtop">
+        <b>Runde {g.index + 1} von 6</b>
+        {reveal ? (
+          <b>{p.points} Pkt.</b>
+        ) : (
+          <time className={'timer' + (seconds <= 5 ? ' urgent' : '')} aria-label={seconds + ' Sekunden'}>
+            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+          </time>
+        )}
+      </div>
+      <div className="stage">
+        <div className={'scene' + (reveal ? ' result-art' : '')}>
+          <h2
+            className={
+              heading.length > 73
+                ? 'long'
+                : heading.length > 39
+                  ? 'medium'
+                  : heading.length > 25
+                    ? 'brief'
+                    : ''
+            }
+          >
+            {heading}
+          </h2>
+          <Chameleon pose={reveal ? (fooled ? 'smile' : 'watch') : write ? 'think' : 'blend'} />
+        </div>
+        <div className="turn">
+          {write ? (
+            g.lie ? (
+              <div className="sent">
+                <Check />
+                <h3>Lüge abgegeben</h3>
+                <p>«{g.lie}»</p>
+                <small>Gleich wird getippt. Deine Antwort ist für dich gesperrt.</small>
+              </div>
+            ) : (
+              <form
+                className="composer"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!lie.trim()) {
+                    link.setError('Schreib zuerst deinen Bluff.')
+                    return
+                  }
+                  if (!disabled) link.send('lie', { text: lie })
+                }}
+              >
+                <label htmlFor="lie">Erfinde eine glaubwürdige Lüge.</label>
+                <div className="editor">
+                  <textarea
+                    id="lie"
+                    value={lie}
+                    required
+                    maxLength={100}
+                    rows={3}
+                    readOnly={!!link.busy}
+                    placeholder="Deine Antwort …"
+                    onChange={(e) => {
+                      setLie(e.target.value)
+                      link.setError('')
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        e.currentTarget.form?.requestSubmit()
+                      }
+                    }}
+                  />
+                  {lie.length > 0 && <small>{lie.length}/100</small>}
+                </div>
+                {link.error && (
+                  <p role="alert" className="warning">
+                    {link.error}
+                  </p>
+                )}
+                <button className="btn wide" disabled={disabled}>
+                  {link.busy ? (
+                    <>
+                      <LoaderCircle className="spin" size={18} />
+                      Wird geprüft …
+                    </>
+                  ) : (
+                    <>Abschicken</>
+                  )}
+                </button>
+              </form>
+            )
+          ) : reveal && result ? (
+            <div className="reveal-card">
+              <p className="victims">
+                {fooled
+                  ? caught + (fooled === 1 ? ' ist' : ' sind') + ' auf dich reingefallen.'
+                  : result.hit
+                    ? 'Du hast die Wahrheit gefunden.'
+                    : g.lie
+                      ? 'Niemand ist auf dich reingefallen.'
+                      : 'Du hast keinen Bluff abgegeben.'}
+              </p>
+              <h3 className="earned">
+                <Gain value={fooled ? fooled * 3 : result.points} /> {fooled ? 'Bluffpunkte' : 'Punkte'}
+              </h3>
+              {fooled > 0 && result.hit && <strong>+5 Punkte für deinen richtigen Tipp</strong>}
+              <div className="truth">
+                <h3>Die Wahrheit</h3>
+                <p>{truth?.text}</p>
+              </div>
+              <button
+                className="btn wide advance"
+                disabled={!canNext || !link.online || !!link.busy}
+                onClick={() => link.send('next')}
+              >
+                {canNext
+                  ? g.index === 5
+                    ? 'Zur Rangliste'
+                    : 'Weiter'
+                  : 'Warte auf die Spielleitung · ' + seconds + ' s'}
+              </button>
+              <details
+                className="breakdown"
+                onToggle={(e) => {
+                  if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'nearest' })
+                }}
+              >
+                <summary>
+                  Erklärung, Tipps & Punkte <ChevronDown size={18} />
+                </summary>
+                <div className="solution">
+                  <h3>{g.question.prompt}</h3>
+                  <p>{g.explanation}</p>
+                  {g.source ? (
+                    <a href={g.source} target="_blank" rel="noopener noreferrer">
+                      Quelle <ExternalLink size={13} />
+                    </a>
+                  ) : (
+                    <small>KI-Frage von Luna · Angaben können Fehler enthalten.</small>
+                  )}
+                  <div className="right-votes">
+                    {truth?.voters?.length
+                      ? 'Richtig getippt von ' + names(truth.voters)
+                      : 'Niemand hat richtig getippt.'}
+                  </div>
+                </div>
+                {result && (
+                  <div className="score">
+                    <div>
+                      <b>
+                        <Gain value={result.points} /> Punkte
+                      </b>
+                      <small>
+                        {result.hit ? '5 für den Treffer' : g.vote ? 'Falsch getippt' : 'Kein Tipp'} ·{' '}
+                        {result.fooled} × 3 für Bluffs
+                      </small>
+                    </div>
+                    <div>
+                      <b>
+                        <Gain value={result.delta} /> Münzen
+                      </b>
+                      <small>
+                        {result.points} Punkte{' '}
+                        {result.stake
+                          ? (result.hit ? '+ ' : '− ') + result.stake + ' Einsatz'
+                          : '· kein Einsatz'}
+                      </small>
+                    </div>
+                  </div>
+                )}
+
+                {options}
+              </details>
+            </div>
+          ) : (
+            <>
+              <p className="prompt">
+                {g.vote ? 'Tipp abgegeben. Gleich wird aufgedeckt.' : 'Welche Antwort stimmt?'}
+              </p>
+              {options}
+            </>
+          )}
+          {!reveal && (
+            <div className="submitted" role="status">
+              <div>
+                {s.members.map((m) => (
+                  <span
+                    title={m.name + (g.players[m.id].done ? ' · fertig' : '')}
+                    key={m.id}
+                    className={g.players[m.id].done ? 'done' : ''}
+                  >
+                    <Avatar index={m.avatar} size={25} />
+                  </span>
+                ))}
+              </div>
+              {done} von {s.members.length} {write ? 'fertig' : 'getippt'}
+            </div>
+          )}
+
+          <div className="balance">
+            {g.question.category} <span>·</span> {p.points} Pkt. <span>·</span> <Coins size={16} />
+            {p.coins} Münzen
+          </div>
+        </div>
+      </div>
     </section>
   )
 }
-export function Table({ link, home }: { link: RoomLink; home: () => void }) {
+export function Table({
+  link,
+  home,
+  paused = false,
+  debug = false,
+}: {
+  paused?: boolean
+  debug?: boolean
+  link: RoomLink
+  home: () => void
+}) {
   const s = link.state!
   const g = s.game
   return (
@@ -528,9 +614,9 @@ export function Table({ link, home }: { link: RoomLink; home: () => void }) {
       {!g ? (
         <Lobby s={s} link={link} />
       ) : g.phase === 'end' ? (
-        <End s={s} home={home} link={link} />
+        <End debug={debug} s={s} home={home} link={link} />
       ) : (
-        <Round s={s} link={link} />
+        <Round paused={paused} s={s} link={link} />
       )}
       {link.error && g?.phase !== 'write' && (
         <p role="alert" className="warning">

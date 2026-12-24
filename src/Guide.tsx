@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { X, PenLine, Vote, Eye, Coins, Trophy, CalendarDays } from 'lucide-react'
+import { X, PenLine, Vote, Eye, Coins, Trophy, CalendarDays, Bug } from 'lucide-react'
 
 export function Modal({ close, children }: { close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -32,7 +32,9 @@ export function Guide({ close }: { close: () => void }) {
     <>
       <h2 id="modal-heading">Spielregeln</h2>
       <p className="muted">
-        Drei bis acht Personen spielen auf eigenen Geräten. Teilt den Raumcode oder den Einladungslink.
+        Drei bis acht Personen spielen auf eigenen Geräten. Ihr braucht kein Konto. Eine Person öffnet den
+        Raum und teilt den Link, den QR-Code oder den fünfstelligen Raumcode. Lass das Namensfeld leer, wenn
+        wir dir einen Gastnamen würfeln sollen.
       </p>
       <div className="guide">
         <section>
@@ -40,8 +42,8 @@ export function Guide({ close }: { close: () => void }) {
           <div>
             <h3>1. Erfindet eine Lüge</h3>
             <p>
-              Schreib in 35 Sekunden eine falsche Antwort mit höchstens 100 Zeichen. Je glaubwürdiger, desto
-              besser. Wer zu spät ist, darf trotzdem tippen.
+              Du hast 35 Sekunden für eine glaubwürdige falsche Antwort mit höchstens 100 Zeichen. Zu nah an
+              der Wahrheit? Versuch es noch einmal. Auch ohne Bluff darfst du tippen.
             </p>
           </div>
         </section>
@@ -50,8 +52,8 @@ export function Guide({ close }: { close: () => void }) {
           <div>
             <h3>2. Findet die Wahrheit</h3>
             <p>
-              Eine Antwort ist richtig. Tippe innerhalb von 20 Sekunden auf eine fremde Antwort. Alle Tipps
-              bleiben bis zur Auflösung geheim.
+              Zwischen den Lügen steckt die richtige Antwort. Wähle sie in 20 Sekunden aus und bestätige
+              deinen Tipp. Dein eigener Bluff ist gesperrt. Alle Tipps bleiben bis zur Auflösung geheim.
             </p>
           </div>
         </section>
@@ -80,19 +82,36 @@ export function Guide({ close }: { close: () => void }) {
           <div>
             <h3>Wer gewinnt?</h3>
             <p>
-              Die Spielleitung blättert weiter, nach 15 Sekunden dürfen alle. Nach sechs Fragen gewinnt, wer
-              die meisten Punkte hat. Gleichstände teilen sich den Platz. Münzen zählen separat.
+              Die Spielleitung blättert weiter. Nach 15 Sekunden dürfen das alle. Wer nach sechs Fragen die
+              meisten Punkte hat, gewinnt. Bei Gleichstand teilt ihr euch den Platz. Münzen zählen separat.
             </p>
           </div>
         </section>
         <section>
           <CalendarDays />
           <div>
-            <h3>Party oder Tagesausgabe?</h3>
+            <h3>Party oder Daily?</h3>
             <p>
-              In der Party starten alle mit 30 Münzen. Im Daily bleibt dein Guthaben erhalten. Alle Gruppen
-              spielen dieselben sechs Fragen, einmal pro Tag und Konto. Um Mitternacht in Zürich wechselt die
-              Ausgabe.
+              In der Party wählt ihr die Kategorien und könnt gleich eine Revanche spielen. Beim Daily
+              bekommen alle Gruppen dieselben sechs Fragen. Ab der ersten Frage zählt dein Versuch. Du hast
+              täglich einen Versuch pro Browser als Gast oder pro Konto, wenn du angemeldet bist. Um
+              Mitternacht in Zürich wechselt die Ausgabe.
+            </p>
+            <p>
+              In der Party und als Gast im Daily startest du mit 30 Münzen. Nur mit Konto nimmst du dein
+              Guthaben ins nächste Daily mit. Wer mindestens einmal blufft oder tippt und bei der letzten
+              Auflösung online ist, bekommt im Daily 5 Münzen extra.
+            </p>
+          </div>
+        </section>
+        <section>
+          <Bug />
+          <div>
+            <h3>Alleine ausprobieren?</h3>
+            <p>
+              Öffne unten auf der Startseite den Debug-Modus. Drei Bots spielen sofort mit. In der Leiste oben
+              kannst du die Uhr anhalten, eine Phase überspringen oder neu starten. Dein Tagesversuch bleibt
+              frei.
             </p>
           </div>
         </section>
@@ -111,32 +130,55 @@ export function Privacy({ close }: { close: () => void }) {
         <div>
           <h3>Auf deinem Gerät</h3>
           <p>
-            Dieser Browser merkt sich deinen Gastnamen, die Toneinstellung und die letzten 160 Fragen-IDs. Der
-            Zugang zum letzten Party-Raum bleibt bis zu zwei Stunden nutzbar. Mit «Verlassen» entfernst du
-            ihn. Den Daily-Zugang speichert der Tab.
+            Der Browser merkt sich deinen Spielnamen, die Toneinstellung und bis zu 160 Fragen-IDs. Beim
+            Betreten eines Raums sendet er diese IDs mit, damit sich Fragen in der Party seltener wiederholen.
+            Der Tab merkt sich deinen Zugang. Zur letzten Party kannst du auch über die Startseite zurück, bis
+            zu zwei Stunden nach der letzten Aktualisierung. «Verlassen» entfernt den Zugang.
           </p>
         </div>
         <div>
           <h3>Im Spielraum</h3>
           <p>
-            Cloudflare speichert die Partie bis zwei Stunden nach der letzten Spielaktion. Alle im Raum sehen
-            bei der Auflösung deine Antwort und deinen Tipp. Gib keine persönlichen Daten ein.
+            Cloudflare speichert den Raum bis zwei Stunden nach der letzten Spielaktion. Alle im Raum sehen
+            deinen Spielnamen und bei der Auflösung deinen Bluff und deinen Tipp. Gib keine persönlichen Daten
+            ein.
+          </p>
+        </div>
+        <div>
+          <h3>Daily als Gast</h3>
+          <p>
+            Beim Beitritt oder Öffnen eines Daily-Raums erhältst du ein Cookie mit einer zufälligen Kennung.
+            Es gilt 27 Stunden ab dem letzten Zutritt. So kannst du die heutige Ausgabe im selben Browser
+            fortsetzen. Wenn du das Cookie löschst, geht diese Möglichkeit verloren.
+          </p>
+          <p>
+            Ab der ersten Frage speichert der Server einen Prüfwert der Kennung, deinen Gastnamen, Datum,
+            Raumcode und Spielstatus. Die Löschung ist für 00.00 Uhr UTC zwei Kalendertage nach dem Datum der
+            Ausgabe geplant. Es entsteht kein Konto und kein dauerhafter Punktestand.
           </p>
         </div>
         <div>
           <h3>KI-Prüfung</h3>
           <p>
-            Zur Prüfung eines Bluffs senden wir die Frage, die Lösung mit Varianten und deinen Antworttext an
-            OpenAI. Name und Kontodaten bleiben dabei draussen. Bei Ausfällen oder ausgeschöpftem Tageslimit
-            prüft der Spielserver nur bekannte Schreibweisen.
+            In Party und Daily kann OpenAI prüfen, ob dein Bluff die Frage richtig beantwortet. Dazu senden
+            wir Frage, Lösung, Varianten und Blufftext an OpenAI. Deinen Spielnamen und deine Kontodaten
+            senden wir dabei nicht mit. Bei Ausfällen oder ausgeschöpftem Tageslimit prüft der Spielserver
+            bekannte Varianten.
           </p>
         </div>
         <div>
           <h3>Dein Konto</h3>
           <p>
-            Ein Konto ist freiwillig. Der Server speichert Spielname, Passwortprüfwert, Freundschaften und
-            Daily-Ergebnisse. Ein Sitzungs-Cookie meldet dich bis zu 30 Tage lang an. Abmelden beendet die
-            Sitzung.
+            Ein Konto ist freiwillig. Der Server speichert Spielname, Avatar, Passwortprüfwert,
+            Freundschaften, Münzen und Daily-Ergebnisse. Freunde sehen deine Wochenpunkte und deine Serie. Ein
+            Cookie hält dich bis zu 30 Tage angemeldet. Abmelden beendet die Sitzung.
+          </p>
+        </div>
+        <div>
+          <h3>Debug-Modus</h3>
+          <p>
+            Die Testpartie mit drei Bots läuft nur in diesem Tab. Deine Eingaben bleiben dort. Beim Beenden
+            oder Neuladen verschwindet die Partie. Dein Profil und dein Fragenverlauf bleiben unverändert.
           </p>
         </div>
       </div>

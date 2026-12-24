@@ -5,6 +5,10 @@ export type { Profile }
 export type Auth = { token: string; profile: Profile }
 type Result = { id: string; coins: number; points: number; hits: number; fooled: number; completed: boolean }
 type User = { id: string; name: string; avatar: number; coins: number }
+type GuestStatus = { playedToday: boolean; name?: string; todayRoom?: string }
+type Reservation = { uid: string; startCoins: number; settled: number }
+const guestId = /^guest-[0-9a-f]{64}$/
+const guestRetention = 48 * 60 * 60 * 1000
 
 const zurich = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Europe/Zurich',
@@ -103,6 +107,11 @@ export class Accounts extends DurableObject {
         PRIMARY KEY(uid, day)
       );
       CREATE INDEX IF NOT EXISTS daily_room ON attempts(day, room);
+      CREATE TABLE IF NOT EXISTS guest_attempts (
+        uid TEXT NOT NULL, day TEXT NOT NULL, room TEXT NOT NULL, name TEXT NOT NULL,
+        settled INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(uid, day)
+      );
+      CREATE INDEX IF NOT EXISTS guest_room ON guest_attempts(day, room);
     `)
   }
 
@@ -151,15 +160,24 @@ export class Accounts extends DurableObject {
     }
   }
 
-  async #identify(token: string) {
-    const message = 'Bitte melde dich erneut an.'
-    check(typeof token === 'string' && token.length === 72, message)
+  async #sessionUser(token: string) {
+    if (typeof token !== 'string' || token.length !== 72) return undefined
     const hash = await sessionHash(token)
     const [session] = this.#db
       .exec<{ uid: string }>('SELECT uid FROM sessions WHERE hash=? AND expires>?', hash, Date.now())
       .toArray()
-    check(session, message)
-    return session.uid
+    return session?.uid
+  }
+
+  async #identify(token: string) {
+    const uid = await this.#sessionUser(token)
+    check(uid, 'Bitte melde dich erneut an.')
+    return uid
+  }
+
+  async dailyProfile(token: string): Promise<Profile | null> {
+    const uid = await this.#sessionUser(token)
+    return uid ? this.#profile(uid) : null
   }
 
   async profile(token: string): Promise<Profile> {
@@ -297,23 +315,59 @@ export class Accounts extends DurableObject {
     return { ...current, avatar }
   }
 
+  // Anonymous seats have no account, friend entry or persistent score. The
+  // room alone knows the ticket, and the browser cookie never enters a room.
+  guestStatus(uid: string): GuestStatus {
+    check(guestId.test(uid), 'Ungültige Gastkennung.')
+    const [guest] = this.#db
+      .exec<{ room: string; name: string; settled: number }>(
+        'SELECT room,name,settled FROM guest_attempts WHERE uid=? AND day=?',
+        uid,
+        dayKey(),
+      )
+      .toArray()
+    if (!guest) return { playedToday: false }
+    return { playedToday: true, name: guest.name, ...(!guest.settled ? { todayRoom: guest.room } : {}) }
+  }
+
+  #scheduleGuestCleanup() {
+    const [first] = this.#db
+      .exec<{ day: string }>('SELECT day FROM guest_attempts ORDER BY day LIMIT 1')
+      .toArray()
+    if (first) return this.ctx.storage.setAlarm(Date.parse(first.day + 'T00:00:00Z') + guestRetention)
+  }
+
+  async alarm() {
+    // Keep an extra calendar day so rooms spanning midnight can still settle.
+    const cutoff = new Date(Date.now() - guestRetention).toISOString().slice(0, 10)
+    this.#db.exec('DELETE FROM guest_attempts WHERE day<=?', cutoff)
+    await this.#scheduleGuestCleanup()
+  }
+
+  #reservations(day: string, room: string) {
+    return this.#db
+      .exec<Reservation>(
+        `SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?
+       UNION ALL SELECT uid,30,settled FROM guest_attempts WHERE day=? AND room=?`,
+        day,
+        room,
+        day,
+        room,
+      )
+      .toArray()
+  }
+
   // These two methods are called only by the game server. No endpoint accepts
   // a client-supplied result, account ID, day or starting balance.
-  reserve(day: string, room: string, ids: string[]): Record<string, number> {
+  reserve(day: string, room: string, ids: string[], names: string[] = []): Record<string, number> {
     check(day === dayKey(), 'Die Tagesausgabe hat gewechselt. Öffnet einen neuen Raum.')
     check(
       ids.length >= 3 && ids.length <= 8 && new Set(ids).size === ids.length,
-      'Jede Person braucht ein eigenes Konto.',
+      'Ihr braucht drei bis acht verschiedene Mitspieler.',
     )
-    return this.ctx.storage.transactionSync(() => {
+    const reserved = this.ctx.storage.transactionSync(() => {
       const now = Date.now()
-      const retry = this.#db
-        .exec<{ uid: string; startCoins: number; settled: number }>(
-          'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?',
-          day,
-          room,
-        )
-        .toArray()
+      const retry = this.#reservations(day, room)
       if (retry.length) {
         check(
           retry.length === ids.length && retry.every((r) => !r.settled && ids.includes(r.uid)),
@@ -322,9 +376,23 @@ export class Accounts extends DurableObject {
         return Object.fromEntries(retry.map((r) => [r.uid, r.startCoins]))
       }
       const balances: Record<string, number> = {}
-      for (const uid of ids) {
+      for (const [i, uid] of ids.entries()) {
+        if (guestId.test(uid)) {
+          const name = names[i]
+          check(name, 'Für das Daily fehlt ein Gastname.')
+          const added = this.#db.exec(
+            'INSERT OR IGNORE INTO guest_attempts (uid,day,room,name) VALUES (?,?,?,?)',
+            uid,
+            day,
+            room,
+            name,
+          )
+          check(added.rowsWritten > 0, name + ' hat das heutige Daily schon gestartet.')
+          balances[uid] = 30
+          continue
+        }
         const [user] = this.#db.exec<User>('SELECT id,name,avatar,coins FROM users WHERE id=?', uid).toArray()
-        check(user, 'Für das Daily müssen alle angemeldet sein.')
+        check(user, 'Dieser Spieler konnte nicht gefunden werden.')
         const [previous] = this.#db
           .exec<{ day: string }>(
             'SELECT day FROM attempts WHERE uid=? AND (day=? OR (settled=0 AND reserved>?)) LIMIT 1',
@@ -351,17 +419,16 @@ export class Accounts extends DurableObject {
       }
       return balances
     })
+    if (ids.some((uid) => guestId.test(uid))) {
+      const cleanup = this.#scheduleGuestCleanup()
+      if (cleanup) this.ctx.waitUntil(cleanup)
+    }
+    return reserved
   }
 
   finish(day: string, room: string, results: Result[]) {
     this.ctx.storage.transactionSync(() => {
-      const rows = this.#db
-        .exec<{ uid: string; startCoins: number; settled: number }>(
-          'SELECT uid,startCoins,settled FROM attempts WHERE day=? AND room=?',
-          day,
-          room,
-        )
-        .toArray()
+      const rows = this.#reservations(day, room)
       check(
         rows.length > 0 &&
           results.length === rows.length &&
@@ -370,7 +437,7 @@ export class Accounts extends DurableObject {
       )
       for (const result of results) {
         const row = rows.find((r) => r.uid === result.id)
-        check(row, 'Das Konto gehört nicht zu diesem Daily.')
+        check(row, 'Dieser Spieler gehört nicht zu diesem Daily.')
         if (row.settled) continue
         const { id, coins, completed, points, hits, fooled } = result
         check(
@@ -378,6 +445,10 @@ export class Accounts extends DurableObject {
             typeof completed === 'boolean',
           'Ungültige Wertung.',
         )
+        if (guestId.test(id)) {
+          this.#db.exec('UPDATE guest_attempts SET settled=1 WHERE uid=? AND day=?', id, day)
+          continue
+        }
         this.#db.exec(
           'UPDATE users SET coins=MAX(0,coins+?) WHERE id=?',
           coins - row.startCoins + (completed ? 5 : 0),

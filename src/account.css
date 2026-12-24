@@ -1,6 +1,6 @@
 .account-panel {
-  --account-line: #e4e4e4;
-  --account-muted: #656565;
+  --account-line: var(--line);
+  --account-muted: var(--sub);
   --account-ease: cubic-bezier(0.23, 1, 0.32, 1);
   overflow-wrap: anywhere;
 }
@@ -76,7 +76,7 @@
 }
 .account-switch button {
   font-weight: 700;
-  color: #141414;
+  color: var(--ink);
   min-height: 40px;
 }
 .account-identity {
@@ -110,9 +110,9 @@
   width: 23px;
   height: 23px;
   border-radius: 50%;
-  border: 2px solid white;
-  background: #171717;
-  color: white;
+  border: 2px solid var(--surface);
+  background: var(--ink);
+  color: var(--surface);
 }
 .account-sections {
   position: relative;
@@ -129,20 +129,20 @@
   gap: 5px;
 }
 .account-sections button[aria-pressed='true'] {
-  color: #111;
+  color: var(--ink);
 }
 .account-sections span {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #111;
+  background: var(--ink);
 }
 .account-sections i {
   position: absolute;
   bottom: -1px;
   height: 2px;
   width: calc(100% / 3);
-  background: #111;
+  background: var(--ink);
   transition: transform 230ms var(--account-ease);
 }
 .account-body {
@@ -182,8 +182,8 @@
   opacity: 1;
 }
 .account-avatars button[aria-pressed='true'] {
-  border-color: #111;
-  box-shadow: inset 0 0 0 1px #111;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .account-avatars button > :first-child {
   max-width: 100%;
@@ -193,8 +193,8 @@
   opacity: 0.4;
 }
 .account-avatars button[aria-pressed='false'] > .account-badge {
-  background: #eaeaea;
-  color: #555;
+  background: var(--wash);
+  color: var(--sub);
 }
 .account-add {
   display: grid;
@@ -282,10 +282,10 @@
     text-underline-offset: 3px;
   }
   .account-avatars button:not(:disabled):hover {
-    border-color: #111;
+    border-color: var(--ink);
   }
   .account-sections button:hover {
-    color: #111;
+    color: var(--ink);
   }
 }
 @media (max-width: 390px) {

@@ -1,192 +1,278 @@
-import { useState } from 'react'
+import { memo, useId, useState } from 'react'
 
-const ink = '#141414',
-  paper = '#fff'
-function Spark({ x, y, s }: { x: number; y: number; s: number }) {
+const forest = '#03391e',
+  leaf = '#07562f',
+  pink = '#ffb1a3',
+  coral = '#f84052',
+  lime = '#b6c500',
+  cream = '#ffebc8'
+type Pose = 'blend' | 'think' | 'smile' | 'watch'
+
+function Eyes({ pose }: { pose: Pose }) {
+  const think = pose === 'think'
+  const smile = pose === 'smile'
+  const lid = smile ? pink : lime
+  const prefix = useId()
   return (
-    <path
-      className="spark"
-      transform={'translate(' + x + ' ' + y + ') scale(' + s + ')'}
-      d="M0 -16Q1 -2 12 0Q1 2 0 16Q-2 2 -12 0Q-2 -2 0 -16Z"
-    />
-  )
-}
-function Eye({ x, y, flip = false }: { x: number; y: number; flip?: boolean }) {
-  return (
-    <g transform={'translate(' + x + ' ' + y + ')'}>
+    <g className="eyes" stroke={forest} strokeWidth="3.3" strokeLinejoin="round">
+      <defs>
+        <clipPath id={prefix + 'near'}>
+          <path d="M310 85Q348 81 391 103C386 143 308 142 310 85Z" />
+        </clipPath>
+        <clipPath id={prefix + 'far'}>
+          <path d="M418 100Q436 85 466 89C474 136 423 141 418 100Z" />
+        </clipPath>
+      </defs>
+      <path
+        d="M310 86C316 49 390 48 391 102C368 124 330 121 310 86Z M418 101C410 62 455 56 466 89Q444 122 418 101Z"
+        fill={lid}
+      />
       <g className="blink">
-        <ellipse cx="0" cy="0" rx="13" ry="20" fill="white" stroke={flip ? 'none' : ink} strokeWidth="2.7" />
-        <g className="pupil">
-          <ellipse cx="3" cy="2" rx="6.8" ry="12.2" fill={ink} />
-          <circle cx="5" cy="-4" r="2.5" fill="white" />
+        <path
+          d="M310 85Q348 81 391 103C386 143 308 142 310 85Z M418 100Q436 85 466 89C474 136 423 141 418 100Z"
+          fill={cream}
+        />
+        <g clipPath={'url(#' + prefix + 'near)'} stroke="none">
+          <circle className="pupil" cx={think ? 361 : 324} cy={think ? 127 : 95} r="13.8" fill={forest} />
+        </g>
+        <g clipPath={'url(#' + prefix + 'far)'} stroke="none">
+          <ellipse
+            className="pupil"
+            cx={think ? 450 : 428}
+            cy={think ? 125 : 102}
+            rx="10.6"
+            ry="12.6"
+            fill={forest}
+          />
         </g>
       </g>
+      <path d="M306 86Q344 79 392 103M417 101Q435 84 468 90" fill="none" strokeWidth="4" />
     </g>
   )
 }
-function Card({ dark = false, suit }: { dark?: boolean; suit: 'club' | 'heart' | 'diamond' }) {
-  const front = dark ? ink : paper,
-    fg = dark ? paper : ink
-  const emblem =
-    suit === 'heart' ? (
-      <path d="M0 8C-1 6-10 1-9-5C-8-10-2-10 0-5C4-11 10-9 9-4Q8 1 0 8Z" />
-    ) : suit === 'diamond' ? (
-      <path d="M0-10 7 0 0 10 -7 0Z" />
-    ) : (
-      <>
-        <circle cy="-5" r="5" />
-        <circle cx="-5" cy="1" r="5" />
-        <circle cx="5" cy="1" r="5" />
-        <path d="M0-2Q0 6 5 10H-5Q0 5 0-2Z" />
-      </>
-    )
+
+// This is one continuous ink pattern, clipped separately to the back, feet and tail.
+const stripes =
+  'M0 166Q112 160 134 234Q74 207 12 253ZM43 115Q105 126 136 214Q80 176 8 200ZM75 64Q143 99 144 202Q113 130 40 122ZM137 2Q123 95 161 164Q140 124 98 93Q81 34 137 2ZM236 0Q147 94 160 183Q122 77 179 3ZM276 16C257 56 215 145 206 239Q197 167 181 121Q196 61 258-8ZM309 89Q253 146 245 236L199 258C213 193 233 131 309 89ZM313 139Q282 181 306 232L250 215Q257 177 313 139ZM139 212L168 202Q182 253 160 294L117 281ZM46 217Q74 230 82 275Q56 241 18 261ZM147 260Q126 296 92 299Q124 284 121 235ZM15 284Q73 263 89 302Q54 278 7 315ZM101 302Q157 305 184 350L132 367Q137 330 101 302M101 308Q133 328 118 380H82Q107 340 101 308M85 306Q87 351 47 379L24 348Q66 342 85 306M151 230Q213 235 218 293L171 305ZM258 197Q316 244 359 227L369 267L300 278Z'
+function Scales() {
+  // Small asymmetric spines follow the ridge up to the casque.
   return (
-    <>
-      <rect x="-64" y="-84" width="135" height="179" rx="15" fill={ink} />
-      <rect x="-67" y="-90" width="134" height="178" rx="14" fill={front} stroke={ink} strokeWidth="4.3" />
-      <rect x="-60" y="-83" width="120" height="164" rx="9" stroke={fg} strokeWidth="1.5" fill="none" />
-      <g transform="translate(-45 -65)" fill={fg}>
-        {emblem}
-      </g>
-      <g transform="translate(45 64) rotate(180)" fill={fg}>
-        {emblem}
-      </g>
-    </>
+    <path
+      fill={lime}
+      stroke={forest}
+      strokeLinejoin="round"
+      strokeWidth="2.6"
+      d="M7 221L2 220L9 208L4 207L12 196L7 194L16 184L12 182L21 171L17 169L27 159L22 156L34 147L29 144L41 135L37 131L49 123L45 119L58 112L54 108L68 101L64 97L79 90L75 86L91 81L87 76L103 72L100 67L116 63L114 58L131 56L128 50L146 50L144 44L159 45L157 39L173 41L171 35L187 38L186 32L201 36L201 30L216 36L216 30L231 37L232 31L246 41L248 35L262 46L265 40L277 55L282 48L294 66L224 120L44 234Z"
+    />
   )
 }
-
-/** A trio of poker faces. Each face, the fan and the little rays move independently. */
-export function Trio() {
-  const [shuffling, set] = useState(false)
+export const Chameleon = memo(function Chameleon({ pose = 'blend' }: { pose?: Pose }) {
+  const key = useId()
+  const [disguise, setDisguise] = useState(false)
+  const happy = pose === 'smile' || disguise
+  const think = pose === 'think' && !disguise
+  const printed = pose === 'blend' || happy
+  const skin = happy ? pink : lime
+  const ink = happy ? forest : pose === 'blend' ? '#174319' : forest
+  const paint = 'url(#' + key + 'pattern)'
+  const body =
+    'M7 221C18 157 64 82 146 50C190 33 240 25 294 66Q293 39 286 15C284 6 288 4 296 5Q368 8 403 55C452 54 459 99 453 129Q467 139 459 151C439 173 383 196 326 185C289 215 179 244 87 236L54 289Q0 282 7 221Z'
+  const tail =
+    'M7 221C-5 280 24 372 102 362C171 353 182 264 126 242C86 226 37 260 65 309C76 327 100 331 111 314C122 294 107 281 96 288C87 292 91 303 98 302'
+  const rear =
+    'M55 203C83 158 142 135 160 182C168 204 155 223 153 240C187 234 218 243 229 263C236 277 226 288 212 285C205 302 187 299 183 285C179 269 139 265 117 260Q108 258 114 242Q125 214 121 205'
+  const front =
+    'M258 139C257 166 221 202 231 222C239 241 278 237 290 256Q296 279 309 276Q318 276 319 266C332 268 338 258 333 245Q324 219 293 215Q272 212 277 199L303 154'
   return (
-    <div
-      className={'trio' + (shuffling ? ' shuffle' : '')}
-      onClick={() => {
-        set(true)
-        setTimeout(() => set(false), 700)
-      }}
+    <svg
+      className={'lizard ' + pose + (happy ? ' hiding' : '')}
+      viewBox="0 -4 510 381"
       aria-hidden="true"
+      onClick={() => {
+        setDisguise(true)
+        setTimeout(() => setDisguise(false), 1400)
+      }}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     >
-      <svg viewBox="0 0 500 292" fill={ink} strokeLinecap="round" strokeLinejoin="round">
-        <g className="rays">
-          <Spark x={42} y={112} s={1.04} />
-          <Spark x={97} y={43} s={0.67} />
-          <Spark x={432} y={58} s={1.18} />
-          <Spark x={461} y={159} s={0.66} />
-          <Spark x={74} y={221} s={0.65} />
-          <Spark x={408} y={229} s={0.92} />
-          <g stroke={ink} strokeWidth="4.5">
-            <path d="M162 54l-17-21m4 34-21-9m50-12-4-15M335 51l14-23m-1 36 23-10m-49-12 3-10" />
-          </g>
-          <circle cx="462" cy="103" r="3.3" />
-          <circle cx="67" cy="72" r="2.7" />
-        </g>
-        <g transform="translate(162 161) rotate(-23)">
-          <g className="left-card">
-            <Card suit="heart" />
-            <path d="M-39-29q5-13 18-14M-4-44q10-6 19 0" fill="none" stroke={ink} strokeWidth="4.6" />
-            <Eye x={-23} y={-7} />
-            <Eye x={5} y={-10} />
-            <path d="M-36 23Q-10 34 15 13Q10 51-16 46Q-30 43-36 23Z" stroke={ink} strokeWidth="3" />
-            <path d="M-29 28q17 4 38-7l-4 8q-17 8-31 4Z M-21 42q7-10 18-3-7 9-18 3" fill="white" />
-            <path d="M-40 28q0-6 7-8" stroke={ink} strokeWidth="3.4" fill="none" />
-            <path d="M-49 10l-5 5m11-3-5 6" stroke={ink} strokeWidth="2.4" />
-          </g>
-        </g>
-        <g transform="translate(338 161) rotate(23)">
-          <g className="right-card">
-            <Card suit="diamond" />
-            <g transform="translate(5 0) scale(-1 1)">
-              <Eye x={-23} y={-9} />
-              <Eye x={5} y={-9} />
-            </g>
-            <path
-              d="M-10-44q12 1 18 7m9-7q13-9 21 3M0 37Q13 18 33 31m-2-4 5 9"
-              fill="none"
-              stroke={ink}
-              strokeWidth="4.4"
-            />
-            <path d="M43-43q-2-8 5-18q13 20 1 22q-5 0-6-4" fill="none" stroke={ink} strokeWidth="2.7" />
-            <path d="M42 8l-1 8m7-9-1 6" stroke={ink} strokeWidth="2.4" />
-          </g>
-        </g>
-        <g transform="translate(250 128) rotate(-3)">
-          <g className="front-card">
-            <Card dark suit="club" />
-            <path d="M-40-34Q-28-44-13-37M5-39Q16-51 27-48" stroke="white" strokeWidth="4.2" fill="none" />
-            <g transform="scale(1.09 1.1)">
-              <Eye x={-19} y={-9} flip />
-              <Eye x={10} y={-11} flip />
-            </g>
-            <path d="M-34 25Q-12 46 23 14M19 11l9 7" fill="none" stroke="white" strokeWidth="3.8" />
-            <path d="M-42 9l-3 6m10-4-3 6m68-20 4-6m1 10 5-6" fill="none" stroke="white" strokeWidth="2.3" />
-            <g className="shh" stroke={ink} strokeWidth="3.2" fill="white">
-              <path d="M9 99C4 93-13 84-10 70Q-18 60-10 54Q-12 45 2 44L-2 18C-3 4 12 4 14 17L20 42Q28 40 33 47Q42 46 44 55Q54 60 49 77Q46 89 36 98L35 107L12 107Z" />
+      <defs>
+        <pattern id={key + 'pattern'} width="520" height="410" patternUnits="userSpaceOnUse" x="0" y="0">
+          <path fill={lime} d="M0 0H520V410H0Z" />
+          {printed && (
+            <g className={happy ? 'camouflage' : ''}>
               <path
-                d="M2 44Q14 44 15 53Q16 61 5 60M-10 54Q-5 52 4 54M-10 70Q-1 74 5 69Q6 62-2 61M-4 75Q7 75 13 83M20 42l2 12m11-7 1 10m10-2-1 9"
-                fill="none"
+                fill={pink}
+                d={
+                  happy
+                    ? 'M0 0H520V410H0Z'
+                    : 'M0 0H267L197 126Q226 110 292 94Q248 141 239 174Q268 143 306 139Q284 182 306 215L373 278H253L186 323L172 396H0Z'
+                }
               />
-              <path d="M6 97Q20 91 40 96Q49 103 41 110Q24 107 7 112Q0 110 6 97Z" />
+              <path fill={coral} d={stripes} />
+              {happy && (
+                <path
+                  fill={coral}
+                  d="M286 0Q338 9 379 64Q314 15 282 35Z M301 72Q350 31 416 69Q354 50 323 112Z M307 175Q373 126 454 129Q383 142 369 194Z"
+                />
+              )}
             </g>
-          </g>
+          )}
+        </pattern>
+        <clipPath id={key + 'body'}>
+          <path d={body} />
+        </clipPath>
+        <pattern
+          id={key + 'dots'}
+          width="6"
+          height="5"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(-18)"
+        >
+          <circle r=".9" cx="1" cy="2" fill={forest} />
+          <circle r=".65" cx="4" cy="4" fill={forest} />
+        </pattern>
+      </defs>
+      <g className="twig">
+        <path
+          fill={forest}
+          d="M-750 359Q-175 350 10 308C115 281 181 252 265 231C361 208 400 225 512 174Q566 150 596 150Q565 171 509 207C429 253 386 242 291 274C208 302 193 317 111 334Q-146 410-750 430Z"
+        />
+        <path
+          fill={leaf}
+          d="M-250 394Q99 308 230 264Q154 298-250 408M332 254Q434 228 498 202Q421 238 332 254"
+        />
+        <path
+          fill={leaf}
+          d="M482 208Q540 178 572 232Q535 236 482 208Z M506 184Q528 120 575 111Q556 161 506 184Z"
+        />
+      </g>
+      <g className="body-art" stroke={ink} strokeWidth="3.4" fill={skin}>
+        {!think && (
+          <path
+            fill={skin}
+            d="M323 163Q307 201 326 215Q354 215 350 240C347 258 366 263 370 247C388 251 390 220 372 212L346 202L367 170Z"
+          />
+        )}
+        {!think && <path fill="none" d="M370 248Q375 228 360 221" />}
+        <path d="M95 185Q81 223 131 240L183 239Q195 246 196 263L211 268Q228 259 222 240L175 194Z" />
+        <Scales />
+        <path fill={paint} d={body} />
+        <g clipPath={'url(#' + key + 'body)'} stroke="none">
+          <path
+            fill={forest}
+            opacity=".82"
+            d="M42 234Q128 197 183 170Q164 211 214 213Q229 175 257 141Q242 185 281 190L313 180Q344 195 422 169L323 243L64 283Z"
+          />
+          <path
+            fill={'url(#' + key + 'dots)'}
+            opacity=".65"
+            d="M6 240Q57 154 139 145L163 195Q228 165 260 137Q248 172 273 184L312 158C337 177 397 179 457 143L421 189L51 262Z"
+          />
         </g>
-      </svg>
+        <path d={tail + 'L71 243L27 218Z'} stroke="none" fill={paint} />
+        <path d={tail} fill="none" strokeWidth="4.3" />
+        <path fill="none" strokeWidth="3" d="M296 172Q314 183 339 186M448 122l6 7" />
+        <path d={rear} fill={paint} />
+        <path d="M212 285Q214 264 200 258M121 206Q118 217 109 227" fill="none" />
+        <path d={front} fill={paint} />
+        <path fill="none" d="M319 266Q319 245 305 240M276 205Q279 197 288 186" />
+        <g className="face">
+          <Eyes pose={happy ? 'smile' : pose} />
+          <path
+            fill="none"
+            strokeWidth="3.5"
+            d={
+              happy
+                ? 'M332 145Q359 174 396 149Q423 137 461 145'
+                : think
+                  ? 'M340 157Q359 146 408 151L459 147'
+                  : 'M331 160Q380 134 461 147'
+            }
+          />
+          {happy && <path d="M328 148l7-7" fill="none" />}
+          <path d="M441 136l3-1" strokeWidth="2.7" />
+        </g>
+        {think && (
+          <g fill={lime} className="chin">
+            <path d="M345 186Q360 208 355 227L339 249Q326 268 348 275Q358 278 371 265L407 231Q442 196 405 181Q372 166 364 176C357 185 373 191 392 194C374 187 363 202 378 211C365 213 367 225 378 231L365 241L370 232Q383 218 376 210L365 189" />
+            <path d="M378 211Q387 205 394 210M339 250Q346 242 355 237" fill={lime} />
+          </g>
+        )}
+      </g>
+    </svg>
+  )
+})
+
+// Curved, asymmetric cut-paper fronds. Each one is placed separately around the playing area.
+const blades = [
+  'M0 0C22-83 110-135 163-70Q100-92 0 0Z',
+  'M-2 2C-6-88 30-157 105-143Q40-104-2 2Z',
+  'M0 1C-54-78-53-141 11-164Q-9-112 0 1Z',
+  'M-1 0C-17-87-75-146-134-113Q-65-100-1 0Z',
+  'M1 1C-31-59-109-108-157-34Q-93-72 1 1Z',
+  'M0 1Q-104-40-152 58Q-107 22 0 1Z',
+  'M0 1Q94-96 164 5Q91-30 0 1Z',
+]
+export function Leaves() {
+  return (
+    <div className="foliage" aria-hidden="true">
+      {['north-west', 'north', 'north-east', 'west', 'east', 'south-west', 'south', 'south-east'].map(
+        (cls, i) => (
+          <svg key={cls} viewBox="-160 -165 330 225" className={'frond ' + cls} fill={coral}>
+            {blades.map((d, k) => (
+              <path key={k} d={d} fill={(i % 2 === 0 ? [3, 6] : [1, 5]).includes(k) ? leaf : coral} />
+            ))}
+          </svg>
+        ),
+      )}
     </div>
   )
 }
-
 export function Avatar({ index, size = 40 }: { index: number; size?: number }) {
-  const bg = index % 2 ? paper : ink,
-    fg = index % 2 ? ink : paper
+  const hue = [lime, coral, cream, '#f77b60', '#70bd7b', pink, '#efbf49', '#9fd3aa'][index % 8]
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 46 46"
-      fill={fg}
+      viewBox="0 0 48 48"
+      fill={hue}
+      stroke={forest}
+      strokeWidth="2.3"
+      strokeLinecap="round"
       aria-hidden="true"
-      style={{ flexShrink: 0 }}
     >
-      <rect
-        x="1.5"
-        y="1.5"
-        width="43"
-        height="43"
-        rx={[13, 22, 10, 9, 22, 15, 12, 22][index % 8]}
-        fill={bg}
-        stroke={ink}
-        strokeWidth={2}
-      />
-      <g transform={'rotate(' + [-6, 6, -6, 9, 0, -6, 8, 2][index % 8] + ' 23 23)'} strokeLinecap="round">
-        {[16, 30].map((x, i) =>
-          (index === 3 && i) || (index === 6 && !i) ? (
-            <path key={x} d={'M' + (x - 4) + ' 20q4-6 8 0'} stroke={fg} strokeWidth={2.6} fill="none" />
-          ) : (
-            <g key={x}>
-              <ellipse cx={x} cy={19} rx={index === 4 ? 6 : 5} ry={index === 2 ? 5 : 7} />
-              <ellipse cx={x + (index % 3) - 1} cy="20" rx="2.4" ry="4" fill={bg} />
-            </g>
-          ),
-        )}
+      <g transform={'rotate(' + [-6, 6, -6, 9, 0, -6, 8, 2][index % 8] + ' 24 24)'}>
+        <path d="M6 27Q6 16 17 11L14 3Q26 4 30 10Q42 11 43 23Q49 32 40 38Q28 48 12 40Q4 38 6 27Z" />
+        <g fill={cream}>
+          <circle cx="18" cy="22" r="8" />
+          <circle cx="35" cy="21" r="7" />
+        </g>
+        {[18, 35].map((x, i) => (
+          <circle
+            key={x}
+            cx={x + [-3, 1, 3, 2, -1, -3, 1, 3][index % 8]}
+            cy={i === 0 ? 22 : 21}
+            r="3"
+            stroke="none"
+            fill={forest}
+          />
+        ))}
         <path
           d={
             [
-              'M15 31q9 6 17-3',
-              'M15 29q6 10 16 1',
-              'M16 32h14',
-              'M16 29q9 13 15-1',
-              'M19 32q4-3 8 0',
-              'M11 30q12 9 23 0',
-              'M13 29q8 11 19 1',
-              'M14 30q8 9 18-1',
+              'M17 34q8 8 20-2',
+              'M17 35q6-3 17 1',
+              'M19 35h13',
+              'M18 33q8 12 17-1',
+              'M17 37q6-6 15-2',
+              'M15 33q12 11 22 0',
+              'M20 33q8 9 15 1',
+              'M18 34q10 6 17-2',
             ][index % 8]
           }
-          stroke={fg}
           fill="none"
-          strokeWidth="2.7"
         />
-        {index === 2 && <path d="M11 9l8 3m8 0 8-3" fill="none" stroke={fg} strokeWidth="2.7" />}
-        {index > 4 && <path d="M8 24l-2 4m5-3-1 3m25-3-1 3m5-4-1 3" stroke={fg} strokeWidth="1.6" />}
+        {index % 2 === 0 && <path d="M10 19Q18 15 26 23Q17 10 10 19M28 20Q36 17 42 21Q37 10 28 20" />}
       </g>
     </svg>
   )

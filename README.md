@@ -1,15 +1,33 @@
 # Schwindelblatt
 
-**[Jetzt spielen](https://schwindelblatt.pages.dev)** · 3–8 Personen · 6 Runden · ca. 8–12 Minuten
+**[Mit Freunden spielen](https://schwindelblatt.pages.dev)** · **[Alleine mit drei Bots testen](https://schwindelblatt.pages.dev/?debug=1)**
+
+3–8 Personen · 6 Runden · ca. 8–12 Minuten · ohne Anmeldung
 
 Was ist ein Kalfaktor? Vielleicht ein Werkzeug zum Glätten von Buchrücken? Oder ein warmer Fallwind in den Alpen? Bei Schwindelblatt schreiben deine Freunde die falschen Antworten selbst. Punkte gibt es für die richtige Wahl und für jede Person, die auf deinen Bluff hereinfällt.
 
-## Eine Partie starten
+## Mit Freunden spielen
 
-1. Öffne [Schwindelblatt](https://schwindelblatt.pages.dev) auf dem Handy, Tablet oder Laptop. Wähle **Raum erstellen → Party** und gib deinen Spielnamen ein.
-2. Wähle bei Bedarf Kategorien. Die freie Party geht ohne Konto. Mit dem Schalter **Neue Fragen von Luna** können später in der Partie zusätzliche KI-Fragen erscheinen.
-3. Teile den Link, den fünfstelligen Code oder den QR-Code. Alle benutzen ihren eigenen Browser. Wer den Raum eröffnet, spielt mit und kennt die Lösung ebenfalls nicht.
-4. Sobald drei bis acht Personen online sind, kann die Spielleitung starten.
+**Du hast eine Einladung?** Öffne den Link oder scanne den QR-Code. Der Raumcode ist dann schon eingetragen. Du kannst auch den fünfstelligen Code oder den ganzen Link ins Feld **Raumcode** einfügen. Tippe auf **Mitspielen**.
+
+**Du lädst ein?** So geht es auf Handy, Tablet und Laptop.
+
+1. Wähle **Raum erstellen**. In der **Party** kannst du Kategorien auswählen und mit **Neue Fragen von Luna** zusätzliche KI-Fragen erlauben. Im **Daily** spielt ihr die heutige Tagesausgabe.
+2. Tippe auf **Raum öffnen** und teile den Link oder den Raumcode. Wer neben dir sitzt, kann den QR-Code scannen. Ein Tipp auf den QR-Code vergrössert ihn.
+3. Sobald alle drei bis acht Personen auf ihren eigenen Geräten online sind, wähle **Partie starten**. Du spielst selbst mit und erfährst die Lösung wie alle anderen erst bei der Auflösung.
+
+**Welcher Name?** Gib als Gast einen Namen mit 1–16 Zeichen ein oder tippe auf den Würfel. Lässt du das Feld leer, würfelt das Spiel für dich. Dein Gastname muss nur im selben Raum eindeutig sein. Bist du angemeldet, spielst du im Daily automatisch mit deinem Kontonamen.
+
+## Debug-Modus zum Alleintesten
+
+Auf der Startseite öffnet **Debug-Modus** direkt eine [lokale Testpartie](https://schwindelblatt.pages.dev/?debug=1). Die Leiste oben kennzeichnet den Test und enthält alle Steuerelemente. Lea, Noah und Mia sind Bots. Ihr beginnt sofort mit der ersten von sechs festen Übungsfragen.
+
+- Probier als ersten Bluff «Ein Werkzeug zum Glätten von Buchrücken». Alle drei Bots fallen in der ersten Runde darauf herein. Bei der Auflösung siehst du die 9 Bluffpunkte und erfährst, wie viele Punkte dir dein eigener Tipp gebracht hat.
+- **Pause** hält die Uhr und die automatischen Züge an. Du kannst weiter Eingaben ausprobieren. **Phase weiter** springt direkt zum nächsten Schritt.
+- Über die Rundenauswahl springst du zu einer beliebigen der sechs Fragen. Dabei beginnen alle wieder mit 0 Punkten und 30 Münzen. Der runde Pfeil startet die Testpartie von vorn.
+- Über **×** kehrst du zur Startseite zurück. Beim Beenden oder Neuladen geht der Teststand verloren.
+
+Der Test läuft im aktuellen Tab und verwendet dieselben Spielregeln wie der Mehrspielermodus. Er öffnet keinen Serverraum und prüft Antworten lokal anhand der hinterlegten Lösungsvarianten. Dein Tagesversuch, dein Konto und dein Fragenverlauf bleiben unverändert. Es gibt keine KI-Aufrufe.
 
 ## So läuft eine Runde
 
@@ -28,17 +46,35 @@ Sobald alle abgegeben haben, geht es vorzeitig weiter. Identische Lügen erschei
 
 ## Party und Tagesausgabe
 
-| | Party | Daily |
-| --- | --- | --- |
-| Zugang | Gastname | Eigenes Konto pro Person |
-| Auswahl | Wörter, Erfindungen, Tiere, Sprache, Geografie und Weltraum, auch einzeln | Sechs gemeinsame Tagesfragen, Wechsel um Mitternacht in Zürich |
-| Wiederholung | Revanche im selben Raum möglich | Ein gewerteter Start pro Tag. Rückkehr in die angefangene Partie ist möglich |
-| Münzen | Jede Partie beginnt mit 30 | Startguthaben 30, danach Übertrag. 5 Münzen extra bei aktiver Teilnahme und Anwesenheit am Ende |
-| Vergleich | Rangliste der Gruppe | Zusätzlich Wochenpunkte ab Montag, Freunde, persönliche Statistik, Serie und freischaltbare Avatare |
+Beide Modi funktionieren ohne Anmeldung. Im Daily können Gäste und angemeldete Personen zusammen spielen.
 
-Münzen haben keinen Geldwert. Ein Konto wird mit Spielname und Passwort angelegt. Es gibt keine E-Mail-Wiederherstellung. Merke dir deine Anmeldedaten.
+| | Party | Daily als Gast | Daily mit Konto |
+| --- | --- | --- | --- |
+| Fragen | Kategorien frei wählen | Heutige sechs Fragen | Dieselben sechs Tagesfragen |
+| Wiederholung | Revanche im selben Raum möglich | Ein Start pro Browserprofil und Tag | Ein Start pro Konto und Tag |
+| Münzen | Jede Partie beginnt mit 30 | Jeden Tag 30 | Zu Beginn 30, danach Übertrag |
+| Wertung | Rangliste der Gruppe | Rangliste der Gruppe | Zusätzlich Wochenpunkte ab Montag, Freunde, Statistik, Serie und freischaltbare Avatare |
 
-**Verbindung verloren?** Lade den Tab neu. Der Browser versucht auch automatisch, den Spielstand wiederherzustellen. Auf demselben Gerät kannst du die letzte Party von der Startseite aus fortsetzen. Im Daily führt dein Konto zurück in den Raum. Bei absichtlichem Verlassen einer Party gibst du deinen Zugang auf. Inaktive Räume verfallen nach zwei Stunden.
+Die **Party** bietet Wörter, Erfindungen, Tiere, Sprache, Geografie und Weltraum. Du kannst auch nur eine Kategorie wählen.
+
+Im **Daily** zählt der Versuch, sobald die erste Frage erscheint. Solange ihr im Warteraum seid, kannst du noch wechseln. Wer mindestens einmal blufft oder tippt und bei der letzten Auflösung online ist, erhält 5 Münzen extra. Um Mitternacht in Zürich beginnt die nächste Ausgabe.
+
+Münzen haben keinen Geldwert. Wenn du deinen Fortschritt behalten möchtest, melde dich vor der Tagesausgabe unter **Profil** an. Ein Konto braucht nur Spielname und Passwort. Du kannst das Passwort nicht per E-Mail zurücksetzen. Frühere Gastspiele bleiben getrennt. Frage Freunde nach ihrem Kontonamen, weil Gastnamen gleich lauten können.
+
+### Verbindung verloren?
+
+Der Browser versucht automatisch, dich wieder zu verbinden. Falls das dauert, lade denselben Tab neu.
+
+- **Party** – Über **Zurück in Raum …** auf der Startseite gelangst du im selben Browser wieder an deinen Platz. Mit **Verlassen** gibst du diesen Zugang auf.
+- **Daily** – Wähle **Tagesausgabe fortsetzen**. Als Gast brauchst du dasselbe Browserprofil mit dem Gast-Cookie, angemeldet dasselbe Konto. Diese Rückkehr ist für die heutige Ausgabe bis zur letzten Auflösung möglich.
+
+### Was wird gespeichert?
+
+- Im Browser bleiben Spielname, Toneinstellung und bis zu 160 Fragen-IDs. Der Tab merkt sich den Raumzugang. Zur letzten Party behält der Browser den Zugang bis zu zwei Stunden ab der letzten Aktualisierung.
+- Cloudflare hält den Spielraum mit Spielnamen, Antworten, Tipps und Ergebnissen bis zwei Stunden nach der letzten Spielaktion vor.
+- Beim erfolgreichen Öffnen oder Betreten eines Daily-Raums als Gast setzt der Server das Cookie `sb_guest`. Es enthält eine zufällige Kennung, ist für JavaScript gesperrt und gilt ab dem letzten Zutritt 27 Stunden. Wechselst du das Browserprofil oder löschst du das Cookie, kann der Server dich als Gast nicht mehr erkennen.
+- Ab Spielstart vermerkt der Server für Gäste einen Prüfwert der Kennung, Ausgabedatum, Raumcode, Namen und Abschlussstatus in einer eigenen Tabelle. Die Löschung ist für 00.00 Uhr UTC zwei Kalendertage nach dem Ausgabedatum geplant. Es entstehen weder ein Konto noch eine dauerhafte Statistik.
+- Bei einem freiwilligen Konto speichert der Server Spielname, Passwortprüfwert, Avatar, Freundschaften und Daily-Fortschritt. Das Sitzungscookie `sb_user` gilt bis zu 30 Tage. Abmelden beendet die Sitzung.
 
 ## Fragen und KI
 
@@ -66,7 +102,7 @@ Starte im zweiten Terminal im selben Verzeichnis die Oberfläche.
 npm run dev
 ```
 
-Öffne die angezeigte Vite-Adresse, gewöhnlich [localhost:5173](http://localhost:5173). Vite leitet HTTP und WebSockets unter /api an den lokalen Worker auf Port 8787 weiter. Für mehrere Daily-Konten eignen sich getrennte Browserprofile.
+Öffne die angezeigte Vite-Adresse, gewöhnlich [localhost:5173](http://localhost:5173). Vite leitet HTTP und WebSockets unter `/api` an den lokalen Worker auf Port 8787 weiter. Für mehrere Daily-Plätze auf einem Gerät brauchst du getrennte Browserprofile. Zum reinen [Debug-Test](http://localhost:5173/?debug=1) genügt nach `npm ci` die Oberfläche mit `npm run dev`.
 
 Optional liest Wrangler den Schlüssel aus der ignorierten Datei `server/.dev.vars` unter dem Namen `OPENAI_API_KEY`. Ohne Schlüssel laufen alle Spielphasen lokal mit den festen Fragen. Verwende nie ein VITE-Präfix für Geheimnisse.
 
@@ -78,7 +114,22 @@ npm run build
 node scripts/smoke.mjs
 ```
 
-Die ersten beiden Befehle prüfen Spielregeln, Konten, Fragen, KI-Vertrag, TypeScript und den Produktionsbuild. Der letzte Befehl braucht den laufenden lokalen Worker. Er spielt sechs Runden über drei echte WebSocket-Verbindungen und testet die Revanche. Ein optionaler URL-Parameter testet eine veröffentlichte Instanz. Dabei können bis zu 18 kostenpflichtige Antwortprüfungen anfallen.
+`npm test` prüft Spielregeln, Debug-Steuerung, Fragen und KI-Aufrufe mit simulierten Antworten. Die Miniflare-Tests spielen zwei vollständige Tagesausgaben über WebSockets, eine nur mit Gästen und eine mit Gästen und Konto. Sie prüfen auch Wiederaufnahme, konkurrierende Starts, Tageswechsel, Datenlöschung und Konten. `npm run build` prüft TypeScript und baut die Produktionsversion.
+
+Der letzte Befehl braucht den laufenden lokalen Worker. Er spielt sechs Party-Runden über drei echte WebSocket-Verbindungen und testet die Revanche. Ein optionaler URL-Parameter testet eine veröffentlichte Instanz. Mit aktivem KI-Schlüssel können dabei bis zu 18 kostenpflichtige Antwortprüfungen anfallen.
+
+### Im Browser testen
+
+Wenn beide lokalen Server laufen, kannst du mit [Playwright](scripts/browser.mjs) zusätzlich die Oberfläche prüfen. Der erste Lauf prüft die isolierte Testpartie und alle Debug-Bedienelemente. Der zweite spielt Party und Daily mit drei getrennten Browserprofilen bis zur Rangliste. Der dritte prüft eine volle Party mit langen Antworten in WebKit. Bei einem anderen Vite-Port passt du die URL an.
+
+```sh
+npx playwright install chromium webkit
+node scripts/browser.mjs http://127.0.0.1:5173
+MODE=all node scripts/browser.mjs http://127.0.0.1:5173
+WEBKIT=1 MODE=party PLAYERS=8 node scripts/browser.mjs http://127.0.0.1:5173
+```
+
+Der Debug-Lauf braucht keinen Schlüssel. Bei Mehrspielertests mit aktivem Worker-Schlüssel können kostenpflichtige Prüfungen anfallen.
 
 ### Cloudflare und GitHub
 
@@ -103,4 +154,6 @@ Die Vorgaben in [server/wrangler.jsonc](server/wrangler.jsonc) begrenzen kostenp
 
 ### Gestaltung ändern
 
-Farben, Schriften und Bewegungen stehen in [src/styles.css](src/styles.css). Die Spielkarten und Avatare sind eigenständige SVG-Komponenten in [src/Art.tsx](src/Art.tsx). Die Spiellogik liegt getrennt davon in [server/game.ts](server/game.ts). Das Spiel berücksichtigt die Geräteeinstellung für reduzierte Bewegung und lässt sich stummschalten.
+Das gezeichnete Chamäleon, sein Blattmuster und die Avatare stecken in [src/Art.tsx](src/Art.tsx). Den Schriftzug findest du in [src/Wordmark.tsx](src/Wordmark.tsx). Rosa, Korallrot und Dunkelgrün prägen die Oberfläche in [src/jungle.css](src/jungle.css) und [src/styles.css](src/styles.css). Das Spiel berücksichtigt die Geräteeinstellung für reduzierte Bewegung und lässt sich stummschalten.
+
+Die gemeinsamen Spielregeln liegen in [server/game.ts](server/game.ts). Die lokale Testpartie mit ihren sechs Übungsfragen und drei Bots findest du in [src/debug.ts](src/debug.ts), die zugehörige Bedienleiste in [src/DebugPlay.tsx](src/DebugPlay.tsx).

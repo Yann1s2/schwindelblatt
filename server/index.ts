@@ -24,6 +24,11 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 function randomCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(5)), (x) => alphabet[x % 32]).join('')
 }
+async function guestSeatId(token: string) {
+  // Only a one-way pseudonym is visible in the list of participants.
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('daily:' + token))
+  return 'guest-' + Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
 export function message(e: unknown) {
   if (e instanceof Error && e.message.includes('Spiel: ')) return e.message.split('Spiel: ').at(-1)!
   return 'Das hat gerade nicht geklappt. Versuch es nochmals.'
@@ -42,10 +47,13 @@ export default {
     const path = url.pathname.slice(5)
     const key = req.headers.get('CF-Connecting-IP') ?? 'local'
     const login = ['login', 'register'].includes(path)
-    if (!(await (login ? env.LOGIN_LIMIT : env.LIMIT).limit({ key })).success)
+    // Friends often share one Wi-Fi connection. Reconnects do not consume
+    // the same allowance as opening invitations and joining a room.
+    const socket =
+      /^room\/[A-Z2-9]{5}$/.test(path) && req.headers.get('Upgrade')?.toLowerCase() === 'websocket'
+    if (!(await (login ? env.LOGIN_LIMIT : env.LIMIT).limit({ key: socket ? 'ws:' + key : key })).success)
       return json({ error: 'Zu viele Anfragen. Warte kurz und versuche es erneut.' }, 429)
-    if (/^room\/[A-Z2-9]{5}$/.test(path) && req.headers.get('Upgrade')?.toLowerCase() === 'websocket')
-      return env.ROOM.getByName(path.slice(5)).fetch(req)
+    if (socket) return env.ROOM.getByName(path.slice(5)).fetch(req)
     if (path === 'health') return json({ ok: true, luna: !!env.OPENAI_API_KEY })
     if (req.method !== 'POST' || !req.headers.get('Content-Type')?.startsWith('application/json'))
       return json({ error: 'Ungültige Anfrage.' }, 400)
@@ -54,7 +62,9 @@ export default {
       const text = await req.text()
       check(text.length <= 8192, 'Eingabe zu lang.')
       const data = JSON.parse(text)
-      const token = req.headers.get('cookie')?.match(/(?:^|; *)sb_user=([a-f0-9-]{72})/)?.[1] ?? ''
+      const cookies = req.headers.get('cookie') ?? ''
+      const token = cookies.match(/(?:^|; *)sb_user=([a-f0-9-]{72})(?:;|$)/)?.[1] ?? ''
+      const guestToken = cookies.match(/(?:^|; *)sb_guest=([a-f0-9-]{72})(?:;|$)/)?.[1]
       const cookie = (t: string) =>
         'sb_user=' +
         t +
@@ -62,6 +72,14 @@ export default {
         (t ? 2592000 : 0) +
         (local ? '' : '; Secure')
       const accounts = env.ACCOUNTS.getByName('users')
+      if (path === 'session') {
+        const profile = token ? await accounts.dailyProfile(token) : null
+        const guest =
+          !profile && guestToken
+            ? await accounts.guestStatus(await guestSeatId(guestToken))
+            : { playedToday: false }
+        return json({ profile, guest })
+      }
       if (path === 'register' || path === 'login') {
         const auth = await accounts[path](data.name, data.password)
         return json(auth.profile, 200, cookie(auth.token))
@@ -80,12 +98,15 @@ export default {
       const room = env.ROOM.getByName(code)
       const info = create ? ({ mode: data.mode === 'daily' ? 'daily' : 'party' } as const) : await room.info()
       if (path === 'info') return json(info)
-      const profile = info.mode === 'daily' && token ? await accounts.profile(token) : null
-      check(info.mode === 'party' || profile, 'Für die Tagesausgabe brauchst du ein Konto.')
-      if (profile?.playedToday && (create || profile.todayRoom !== code))
+      const profile = info.mode === 'daily' && token ? await accounts.dailyProfile(token) : null
+      const guestKey =
+        info.mode === 'daily' && !profile ? (guestToken ?? crypto.randomUUID() + crypto.randomUUID()) : null
+      const guestId = guestKey ? await guestSeatId(guestKey) : undefined
+      const daily = profile ?? (guestId && guestToken ? await accounts.guestStatus(guestId) : null)
+      if (daily?.playedToday && (create || daily.todayRoom !== code))
         return json({ error: 'Du hast die heutige Tagesausgabe bereits gespielt.' }, 409)
       const name =
-        profile?.name ??
+        daily?.name ??
         (typeof data.name === 'string' ? data.name.trim().normalize('NFKC').replace(/\s+/gu, ' ') : '')
       check(
         /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._'-]{0,15}$/u.test(name),
@@ -102,10 +123,18 @@ export default {
       return json(
         await room.enter(create, code, info.mode, topics, data.ai !== false, {
           name,
-          id: profile?.id ?? crypto.randomUUID(),
+          id: profile?.id ?? guestId ?? crypto.randomUUID(),
           avatar: profile?.avatar ?? Math.floor(Math.random() * 8),
           seen,
         }),
+        200,
+        // A 25-hour Swiss calendar day plus the room's two-hour grace period.
+        guestKey
+          ? 'sb_guest=' +
+              guestKey +
+              '; HttpOnly; SameSite=Lax; Path=/api; Max-Age=97200' +
+              (local ? '' : '; Secure')
+          : undefined,
       )
     } catch (e) {
       return json({ error: message(e) }, 400)
