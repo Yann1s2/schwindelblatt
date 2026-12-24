@@ -1,0 +1,65 @@
+/* Frame the real home illustration for landscape cards and centred square crops.
+   Colours, textures, fonts and illustration paths belong to the game. */
+.app.welcome {
+  height: 100vh;
+  min-height: 0;
+}
+header,
+footer,
+.start {
+  display: none !important;
+}
+main {
+  padding: 0;
+}
+.home {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 1fr;
+  place-items: center;
+}
+[data-share-art] {
+  width: 475px;
+  top: 8px;
+}
+[data-share-art] h1 {
+  transform: scale(1.06);
+  transform-origin: 50% 78%;
+}
+.frond {
+  width: 462px;
+}
+.north-west {
+  left: -11%;
+  transform: translateY(-71%) rotate(155deg);
+}
+.north {
+  display: none;
+}
+.north-east {
+  right: -13%;
+  transform: translateY(-78%) rotate(220deg);
+}
+.west {
+  left: 0;
+  top: 53%;
+  transform: translate(-47%, -73%) rotate(63deg);
+}
+.east {
+  right: 0;
+  top: 58%;
+  transform: translate(52%, -73%) rotate(-85deg);
+}
+.south-west {
+  left: -7%;
+  transform: translateY(35%) rotate(17deg);
+}
+.south {
+  left: 32%;
+  transform: translateY(76%) rotate(3deg);
+}
+.south-east {
+  right: -5%;
+  transform: translateY(30%) rotate(-25deg);
+}

@@ -85,6 +85,21 @@ async function multiplayer(daily) {
   )
   const host = players[0]
   const all = (fn) => Promise.all(players.map(fn))
+  // Inspect the payload locally without sharing to another app or changing the clipboard.
+  await host.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: async ({ url }) => {
+        window.shared = url
+      },
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (url) => {
+          window.copied = url
+        },
+      },
+    })
+  })
   await host.goto(base.href)
   await btn(host, 'Spielregeln').click()
   await btn(host, 'Schliessen').first().click()
@@ -95,6 +110,16 @@ async function multiplayer(daily) {
   await host.locator('.code').waitFor()
   const code = (await host.locator('.code').textContent()).trim()
   assert.match(code, /^[A-Z2-9]{5}$/)
+  await btn(host, 'Einladungslink kopieren').click()
+  await btn(host, 'Einladung teilen').click()
+  const invitation = await host.evaluate(() => ({
+    copied: window.copied,
+    shared: window.shared,
+    version: document.querySelector('meta[name="share-version"]')?.content,
+  }))
+  assert.equal(invitation.copied, host.url())
+  assert.equal(invitation.shared, host.url())
+  assert.equal(new URL(host.url()).searchParams.get('v'), invitation.version ?? null)
   await all(async (p, i) => {
     if (i === 0) return
     await p.goto(i === 1 ? host.url() : base.href)

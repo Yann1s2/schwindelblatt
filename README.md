@@ -152,6 +152,16 @@ npx wrangler secret put OPENAI_API_KEY --config server/wrangler.jsonc
 
 Die Vorgaben in [server/wrangler.jsonc](server/wrangler.jsonc) begrenzen kostenpflichtige KI-Anfragen pro Zürcher Kalendertag auf 1 200 Bluffprüfungen und 50 Generierungen mit je höchstens einer Nachprüfung. Das sind Aufrufgrenzen, kein garantierter Geldbetrag. Die Werte lassen sich unabhängig voneinander auch auf 0 setzen.
 
+### Automatische Linkvorschau
+
+Beim Teilen der Startseite oder einer Raumeinladung sehen Messenger mit Linkvorschauen das Spielmotiv, den Titel und die Kurzbeschreibung. Der Raumcode bleibt im Einladungslink. Es landen weder Spielernamen noch Antworten im Bild.
+
+Bei jedem `npm run build` rendert [Playwright](scripts/share.mjs) die gebaute Startseite in einem frischen Chromium-Fenster. Dafür lädt der Build beim ersten Mal die passende Headless-Version von Chromium. Die Grafik entsteht aus dem mit `data-share-art` markierten Motiv und dem Seitenhintergrund. [scripts/share.css](scripts/share.css) blendet die Bedienung aus und legt den Ausschnitt fest. Der Build braucht weder den Spielserver noch den OpenAI-Schlüssel.
+
+- Prüfe das Ergebnis in `dist/share.jpg` mit 1200 × 630 Pixeln. Ein Bild-Upload entfällt. Bei einer neuen Illustration bleibt die Markierung am Motiv. Passe ihren Alternativtext bei Bedarf an.
+- Titel und Kurzbeschreibung kommen aus [index.html](index.html). Der Build ergänzt Open Graph und die grosse X-Karte direkt im HTML. Für eine andere Produktionsdomain setze `SITE_URL` beim Pages-Build auf den HTTPS-Ursprung.
+- Ändert sich das Bild, erhalten seine URL und die neuen Einladungslinks eine neue Versionskennung. Bereits versandte Nachrichten können im Messenger das frühere Bild behalten. Alte Raumlinks ohne Versionskennung bleiben gültig.
+
 ### Gestaltung ändern
 
 Das gezeichnete Chamäleon, sein Blattmuster und die Avatare stecken in [src/Art.tsx](src/Art.tsx). Den Schriftzug findest du in [src/Wordmark.tsx](src/Wordmark.tsx). Rosa, Korallrot und Dunkelgrün prägen die Oberfläche in [src/jungle.css](src/jungle.css) und [src/styles.css](src/styles.css). Das Spiel berücksichtigt die Geräteeinstellung für reduzierte Bewegung und lässt sich stummschalten.

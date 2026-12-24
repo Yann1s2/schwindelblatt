@@ -9,7 +9,7 @@
     "deploy:server": "wrangler deploy --config server/wrangler.jsonc",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "check": "tsc -p tsconfig.json && tsc -p server/tsconfig.json",
-    "build": "npm run check && vite build"
+    "build": "npm run check && vite build && playwright install --only-shell --no-remove chromium && node scripts/share.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

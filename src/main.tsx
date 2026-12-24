@@ -1,3 +1,4 @@
+import { roomURL } from './share.ts'
 import { useEffect, useState, lazy, Suspense, useRef, type FormEvent } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
@@ -182,12 +183,12 @@ function App() {
     setDebug(true)
   }
   function exitDebug() {
-    history.replaceState(null, '', code.length === 5 ? '/?raum=' + code : '/')
+    history.replaceState(null, '', code.length === 5 ? roomURL(code) : '/')
     setDebug(false)
   }
   function connect(t: Ticket) {
     remember(t, t.code)
-    history.replaceState(null, '', '/?raum=' + t.code)
+    history.replaceState(null, '', roomURL(t.code))
     setTicket(t)
     setPanel(null)
     chime([392, 523])
@@ -371,7 +372,10 @@ function App() {
               <AnimatePresence mode="wait" initial={false}>
                 {!ticket ? (
                   <motion.div className="home" key="home" initial={enter} animate={show} exit={exit}>
-                    <div className="poster">
+                    <div
+                      className="poster"
+                      data-share-art="Schwindelblatt mit einem getarnten Chamäleon auf einem Ast."
+                    >
                       <h1 aria-label="Schwindelblatt">
                         <Wordmark />
                       </h1>

@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
   "compilerOptions": { "types": ["@cloudflare/workers-types"], "lib": ["ES2023"] },
-  "include": ["*.ts", "../shared/*.ts"]
+  "include": ["*.ts", "../shared/*.ts", "../functions/**/*.ts"]
 }

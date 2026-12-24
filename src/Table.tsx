@@ -1,3 +1,4 @@
+import { roomURL } from './share.ts'
 import { useEffect, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import {
@@ -44,7 +45,7 @@ function Lobby({ s, link }: { s: Snapshot; link: RoomLink }) {
   const [big, setBig] = useState(false)
   const [copied, setCopied] = useState('')
   const [manual, setManual] = useState('')
-  const url = location.origin + '/?raum=' + s.code
+  const url = roomURL(s.code)
   useEffect(() => {
     QRCode.toDataURL(url, { width: 440, margin: 1 }).then(setQR)
   }, [url])
