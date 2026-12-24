@@ -651,7 +651,7 @@ function App() {
                     )}
                     {warning}
                     <p className="minor">
-                      OpenAI prüft deine Bluffs auf richtige Antworten. Bitte gib keine persönlichen Daten
+                      OpenAI prüft deine Bluffs und korrigiert Tippfehler. Bitte gib keine persönlichen Daten
                       ein.
                     </p>
                     {mode === 'daily' && daily.playedToday ? (

@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers'
 import { check, message, type Bindings } from './index.ts'
 import { deal } from './draw.ts'
 import { createGame, view, validateLie, submit, vote, tick, next, type Game } from './game.ts'
-import { generate, matches } from './luna.ts'
+import { generate, reviewBluff } from './luna.ts'
 import type { Mode, Snapshot } from '../shared/protocol.ts'
 
 type Guest = { id: string; name: string; avatar: number; seen: string[] }
@@ -217,7 +217,7 @@ export class Room extends DurableObject<Bindings> {
     this.persist(t, false)
   }
   private async lie(t: Table, g: Game, id: string, text: string, now: number) {
-    const clean = validateLie(g, id, text, now)
+    let clean = validateLie(g, id, text, now)
     check(!this.checking.has(id), 'Deine Antwort wird noch geprüft.')
     const index = g.index
     const k = index + ':' + id
@@ -229,7 +229,11 @@ export class Room extends DurableObject<Bindings> {
       let correct = false
       this.checking.add(id)
       try {
-        if (await this.editor.permit('checks')) correct = await matches(key, g.questions[index], clean)
+        if (await this.editor.permit('checks')) {
+          const review = await reviewBluff(key, g.questions[index], clean)
+          correct = review.matches
+          clean = review.text
+        }
       } catch {
         console.warn('Luna: lokaler Antwortabgleich')
       } finally {

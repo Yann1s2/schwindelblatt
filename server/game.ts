@@ -158,6 +158,12 @@ export function validateLie(game: Game, id: string, text: string, now: number): 
   return clean
 }
 
+function displayAnswer(text: string) {
+  return text.replace(/ß/g, 'ss').replace(/ẞ/g, 'SS')
+    .replace(/^(\p{Ll})/u, c => c.toUpperCase())
+    .replace(/([^\d.])\.$/u, '$1').trim()
+}
+
 export function submit(game: Game, id: string, text: string, receivedAt: number, processedAt = receivedAt) {
   const clean = validateLie(game, id, text, receivedAt)
   game.lies[id] = clean
@@ -170,7 +176,7 @@ function startVote(game: Game, now: number) {
   const options = new Map<string, Option>()
   function add(text: string, truth = false) {
     const k = key(text)
-    if (!options.has(k)) options.set(k, { id: crypto.randomUUID(), text, truth, authors: [], voters: [] })
+    if (!options.has(k)) options.set(k, { id: crypto.randomUUID(), text: displayAnswer(text), truth, authors: [], voters: [] })
     return options.get(k)!
   }
   add(q.answer, true)
