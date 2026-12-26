@@ -12,11 +12,15 @@ import {
   Share2,
   QrCode,
   ChevronDown,
-  Trophy,
+  Sparkles,
+  Send,
+  LockKeyhole,
   Users,
   X,
 } from 'lucide-react'
 import QRCode from 'qrcode'
+import { standings } from './standings.ts'
+import { RoundHud, Players, Standby, Race, ScoresDialog, Confetti, Podium } from './Progress.tsx'
 import { Avatar, Chameleon } from './Art.tsx'
 import type { RoomLink } from './api.ts'
 import type { Snapshot } from '../shared/protocol.ts'
@@ -189,19 +193,13 @@ function Lobby({ s, link }: { s: Snapshot; link: RoomLink }) {
 
 function End({ s, link, home, debug }: { debug: boolean; s: Snapshot; link: RoomLink; home: () => void }) {
   const game = s.game!
-  const sorted = [...s.members].sort((a, b) => game.players[b.id].points - game.players[a.id].points)
+  const sorted = standings(s)
   const max = game.players[sorted[0].id].points
   const winners = sorted.filter((m) => game.players[m.id].points === max)
   const again = s.me === s.host || !s.members.find((m) => m.id === s.host)?.online
   return (
     <section className="end">
-      <motion.div
-        initial={{ scale: 0.2, rotate: -24 }}
-        animate={{ scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 13 }}
-      >
-        <Trophy size={54} strokeWidth={1.6} />
-      </motion.div>
+      <div className="kicker">Finale · 6 von 6</div>
       <h2>
         {winners.length > 1
           ? 'Geteilter Sieg!'
@@ -213,10 +211,10 @@ function End({ s, link, home, debug }: { debug: boolean; s: Snapshot; link: Room
         {winners.length > 1 ? 'Gleichauf mit ' + max + ' Punkten.' : 'Sechs Fragen, ' + max + ' Siegpunkte.'}{' '}
         Die Münzen zählen separat.
       </p>
+      <Podium s={s} />
       <div className="ranking">
         {sorted.map((m, i) => {
           const p = game.players[m.id]
-          const rank = 1 + sorted.findIndex((member) => game.players[member.id].points === p.points)
           return (
             <motion.div
               className={'rank' + (m.id === s.me ? ' mine' : '')}
@@ -225,7 +223,7 @@ function End({ s, link, home, debug }: { debug: boolean; s: Snapshot; link: Room
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: i * 0.08 }}
             >
-              <b>{rank}.</b>
+              <b>{m.rank}.</b>
               <Avatar index={m.avatar} />
               <span>
                 <b>
@@ -285,12 +283,28 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
   const seconds = Math.ceil(remaining / 1000)
   const write = g.phase === 'write',
     reveal = g.phase === 'reveal'
-  const done = Object.values(g.players).filter((m) => m.done).length
+  const [ranking, setRanking] = useState(false)
+  const [details, setDetails] = useState(false)
+  const showScores = () => setRanking(true)
+  const chosenIndex = g.options.findIndex((o) => o.id === (g.vote?.optionId || selection))
+  const letter = (i: number) => String.fromCharCode(65 + i)
   const result = g.results?.[s.me]
   const canNext = s.host === s.me || !seconds
   const names = (ids?: string[]) =>
     ids?.map((id) => (id === s.me ? 'dir' : s.members.find((m) => m.id === id)?.name)).join(', ')
   const truth = g.options.find((o) => o.truth)
+  const authors = g.options[chosenIndex]?.authors
+  const outcome = result?.hit
+    ? 'Richtig getippt!'
+    : !g.vote
+      ? 'Kein Tipp abgegeben.'
+      : authors?.length
+        ? 'Du bist auf ' +
+          new Intl.ListFormat('de-CH').format(
+            authors.map((id) => s.members.find((m) => m.id === id)?.name ?? ''),
+          ) +
+          ' reingefallen.'
+        : 'Das Spiel hat dich getäuscht.'
   const disabled = !link.online || !!link.busy || !seconds
   useEffect(() => {
     if (paused) return
@@ -312,7 +326,6 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
     : g.question.prompt
   const options = (
     <>
-      {' '}
       <div className="options">
         {g.options.map((o, i) => {
           if (reveal && o.truth) return null
@@ -320,9 +333,9 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
           return (
             <motion.button
               key={o.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.035 }}
+              initial={{ opacity: 0, y: 12, rotate: i % 2 ? -1.4 : 1.4 }}
+              animate={{ opacity: 1, y: 0, rotate: 0 }}
+              transition={{ delay: i * 0.025, duration: 0.23, ease: [0.22, 0.75, 0.2, 1] }}
               disabled={!!g.vote || o.own || reveal || disabled}
               aria-pressed={chosen}
               onClick={() => {
@@ -331,7 +344,9 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
               }}
               className={'option' + (chosen ? ' chosen' : '') + (o.own ? ' own' : '')}
             >
-              <span className="letter">{String.fromCharCode(65 + i)}</span>
+              <span className="letter">
+                {o.own && !reveal ? <LockKeyhole size={16} strokeWidth={2.5} /> : letter(i)}
+              </span>
               <span>
                 {o.text}
                 {reveal ? (
@@ -347,7 +362,9 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
                   o.own && <small>Deine Lüge</small>
                 )}
               </span>
-              {chosen && <span className="marker">{reveal ? 'Dein Tipp' : <Check size={18} />}</span>}
+              {chosen && (
+                <span className="marker">{reveal ? 'Dein Tipp' : <Check size={18} strokeWidth={3} />}</span>
+              )}
             </motion.button>
           )
         })}
@@ -356,13 +373,18 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
         <div className="controls">
           <div className="stake">
             <span>
-              Einsatz <Coins size={16} />
+              Einsatz <Coins size={16} /> <small>{p.coins}</small>
             </span>
             {[0, 2, 5, 10].map((n) => (
               <button
                 key={n}
                 aria-pressed={stake === n}
                 disabled={p.coins < n || disabled}
+                title={
+                  n
+                    ? 'Bei einem Treffer gewinnst du ' + n + ' Münzen dazu, sonst verlierst du sie.'
+                    : 'Ohne Einsatz tippen'
+                }
                 onClick={() => setStake(n)}
               >
                 {n}
@@ -375,11 +397,7 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
             disabled={disabled || !selection}
             onClick={() => link.send('vote', { optionId: selection, stake })}
           >
-            {selection && g.options.length > 5
-              ? 'Tipp ' +
-                String.fromCharCode(65 + g.options.findIndex((o) => o.id === selection)) +
-                ' abgeben'
-              : 'Tipp abgeben'}{' '}
+            {selection ? 'Tipp ' + letter(chosenIndex) + ' abgeben' : 'Tipp abgeben'}
             <Check size={18} />
           </button>
         </div>
@@ -388,16 +406,8 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
   )
   return (
     <section className={'round ' + g.phase}>
-      <div className="playtop">
-        <b>Runde {g.index + 1} von 6</b>
-        {reveal ? (
-          <b>{p.points} Pkt.</b>
-        ) : (
-          <time className={'timer' + (seconds <= 5 ? ' urgent' : '')} aria-label={seconds + ' Sekunden'}>
-            {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
-          </time>
-        )}
-      </div>
+      <RoundHud s={s} ms={remaining} paused={paused} showScores={showScores} />
+      {ranking && <ScoresDialog s={s} close={() => setRanking(false)} />}
       <div className="stage">
         <div className={'scene' + (reveal ? ' result-art' : '')}>
           <h2
@@ -413,17 +423,13 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
           >
             {heading}
           </h2>
+          {reveal && result && result.points > 0 && <Confetti />}
           <Chameleon pose={reveal ? (fooled ? 'smile' : 'watch') : write ? 'think' : 'blend'} />
         </div>
         <div className="turn">
           {write ? (
             g.lie ? (
-              <div className="sent">
-                <Check />
-                <h3>Lüge abgegeben</h3>
-                <p>«{g.lie}»</p>
-                <small>Gleich wird getippt. Deine Antwort ist für dich gesperrt.</small>
-              </div>
+              <Standby s={s} />
             ) : (
               <form
                 className="composer"
@@ -460,7 +466,10 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
                       }
                     }}
                   />
-                  {lie.length > 0 && <small>{lie.length}/100</small>}
+                  <div className="auto-spelling">
+                    <Sparkles size={14} /> Automatische Korrektur
+                  </div>
+                  <small>{lie.length}/100</small>
                 </div>
                 {link.error && (
                   <p role="alert" className="warning">
@@ -474,7 +483,9 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
                       Wird geprüft …
                     </>
                   ) : (
-                    <>Abschicken</>
+                    <>
+                      Abschicken <Send size={24} strokeWidth={2.5} />
+                    </>
                   )}
                 </button>
               </form>
@@ -495,102 +506,101 @@ function Round({ s, link, paused }: { paused: boolean; s: Snapshot; link: RoomLi
               </h3>
               {fooled > 0 && result.hit && <strong>+5 Punkte für deinen richtigen Tipp</strong>}
               <div className="truth">
-                <h3>Die Wahrheit</h3>
+                <h3>
+                  <Check strokeWidth={3} size={19} /> Die Wahrheit
+                </h3>
                 <p>{truth?.text}</p>
+                <small className="outcome">
+                  {outcome} {result.stake > 0 && (result.hit ? '+' : '−') + result.stake + ' Münzen Einsatz'}
+                </small>
               </div>
+              <Race s={s} showScores={showScores} />
               <button
                 className="btn wide advance"
+                aria-label={canNext ? (g.index === 5 ? 'Zur Rangliste' : 'Weiter') : undefined}
                 disabled={!canNext || !link.online || !!link.busy}
                 onClick={() => link.send('next')}
               >
                 {canNext
                   ? g.index === 5
                     ? 'Zur Rangliste'
-                    : 'Weiter'
-                  : 'Warte auf die Spielleitung · ' + seconds + ' s'}
+                    : 'Weiter zu Runde ' + (g.index + 2)
+                  : 'Spielleitung ist dran · ' + seconds + ' s'}
+                {canNext && <ArrowRight size={24} />}
               </button>
               <details
                 className="breakdown"
                 onToggle={(e) => {
-                  if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'nearest' })
+                  setDetails(e.currentTarget.open)
+                  if (e.currentTarget.open) e.currentTarget.scrollIntoView({ block: 'start' })
                 }}
               >
                 <summary>
                   Erklärung, Tipps & Punkte <ChevronDown size={18} />
                 </summary>
-                <div className="solution">
-                  <h3>{g.question.prompt}</h3>
-                  <p>{g.explanation}</p>
-                  {g.source ? (
-                    <a href={g.source} target="_blank" rel="noopener noreferrer">
-                      Quelle <ExternalLink size={13} />
-                    </a>
-                  ) : (
-                    <small>KI-Frage von Luna · Angaben können Fehler enthalten.</small>
-                  )}
-                  <div className="right-votes">
-                    {truth?.voters?.length
-                      ? 'Richtig getippt von ' + names(truth.voters)
-                      : 'Niemand hat richtig getippt.'}
-                  </div>
-                </div>
-                {result && (
-                  <div className="score">
-                    <div>
-                      <b>
-                        <Gain value={result.points} /> Punkte
-                      </b>
-                      <small>
-                        {result.hit ? '5 für den Treffer' : g.vote ? 'Falsch getippt' : 'Kein Tipp'} ·{' '}
-                        {result.fooled} × 3 für Bluffs
-                      </small>
+                {details && (
+                  <>
+                    <div className="solution">
+                      <h3>{g.question.prompt}</h3>
+                      <p>{g.explanation}</p>
+                      {g.source ? (
+                        <a href={g.source} target="_blank" rel="noopener noreferrer">
+                          Quelle <ExternalLink size={13} />
+                        </a>
+                      ) : (
+                        <small>KI-Frage von Luna · Angaben können Fehler enthalten.</small>
+                      )}
+                      <div className="right-votes">
+                        {truth?.voters?.length
+                          ? 'Richtig getippt von ' + names(truth.voters)
+                          : 'Niemand hat richtig getippt.'}
+                      </div>
                     </div>
-                    <div>
-                      <b>
-                        <Gain value={result.delta} /> Münzen
-                      </b>
-                      <small>
-                        {result.points} Punkte{' '}
-                        {result.stake
-                          ? (result.hit ? '+ ' : '− ') + result.stake + ' Einsatz'
-                          : '· kein Einsatz'}
-                      </small>
-                    </div>
-                  </div>
-                )}
+                    {result && (
+                      <div className="score">
+                        <div>
+                          <b>
+                            <Gain value={result.points} /> Punkte
+                          </b>
+                          <small>
+                            {result.hit ? '5 für den Treffer' : g.vote ? 'Falsch getippt' : 'Kein Tipp'} ·{' '}
+                            {result.fooled} × 3 für Bluffs
+                          </small>
+                        </div>
+                        <div>
+                          <b>
+                            <Gain value={result.delta} /> Münzen
+                          </b>
+                          <small>
+                            {result.points} Punkte{' '}
+                            {result.stake
+                              ? (result.hit ? '+ ' : '− ') + result.stake + ' Einsatz'
+                              : '· kein Einsatz'}
+                          </small>
+                        </div>
+                      </div>
+                    )}
 
-                {options}
+                    {options}
+                  </>
+                )}
               </details>
             </div>
+          ) : g.vote ? (
+            <Standby s={s} />
           ) : (
             <>
-              <p className="prompt">
-                {g.vote ? 'Tipp abgegeben. Gleich wird aufgedeckt.' : 'Welche Antwort stimmt?'}
-              </p>
+              <p className="prompt">Welche Antwort stimmt?</p>
               {options}
             </>
           )}
+          {!reveal && <Players s={s} />}
           {!reveal && (
-            <div className="submitted" role="status">
-              <div>
-                {s.members.map((m) => (
-                  <span
-                    title={m.name + (g.players[m.id].done ? ' · fertig' : '')}
-                    key={m.id}
-                    className={g.players[m.id].done ? 'done' : ''}
-                  >
-                    <Avatar index={m.avatar} size={25} />
-                  </span>
-                ))}
-              </div>
-              {done} von {s.members.length} {write ? 'fertig' : 'getippt'}
+            <div className="balance">
+              {g.question.category} <span>·</span> {p.points} Pkt. <span>·</span> <Coins size={16} />
+              {p.coins} Münzen
             </div>
           )}
-
-          <div className="balance">
-            {g.question.category} <span>·</span> {p.points} Pkt. <span>·</span> <Coins size={16} />
-            {p.coins} Münzen
-          </div>
         </div>
       </div>
     </section>

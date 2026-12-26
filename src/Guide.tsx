@@ -43,7 +43,8 @@ export function Guide({ close }: { close: () => void }) {
             <h3>1. Erfindet eine Lüge</h3>
             <p>
               Du hast 35 Sekunden für eine glaubwürdige falsche Antwort mit höchstens 100 Zeichen. Zu nah an
-              der Wahrheit? Versuch es noch einmal. Auch ohne Bluff darfst du tippen.
+              der Wahrheit? Versuch es noch einmal. Das Spiel gleicht die Schreibweise vor der Abstimmung an.
+              Auch ohne Bluff darfst du tippen.
             </p>
           </div>
         </section>
@@ -84,6 +85,7 @@ export function Guide({ close }: { close: () => void }) {
             <p>
               Die Spielleitung blättert weiter. Nach 15 Sekunden dürfen das alle. Wer nach sechs Fragen die
               meisten Punkte hat, gewinnt. Bei Gleichstand teilt ihr euch den Platz. Münzen zählen separat.
+              Tippe oben auf den Pokal oder die Krone, um alle Plätze zu sehen.
             </p>
           </div>
         </section>
@@ -160,10 +162,11 @@ export function Privacy({ close }: { close: () => void }) {
         <div>
           <h3>KI-Prüfung</h3>
           <p>
-            In Party und Daily kann OpenAI beim Abschicken Tippfehler korrigieren und deinen Bluff auf Richtigkeit prüfen. Dazu senden
-            wir Frage, Lösung, Varianten und Blufftext an OpenAI. Deinen Spielnamen und deine Kontodaten
-            senden wir dabei nicht mit. Bei Ausfällen oder ausgeschöpftem Tageslimit prüft der Spielserver
-            bekannte Varianten.
+            In Party und Daily kann OpenAI Tippfehler korrigieren und deinen Bluff mit der Wahrheit
+            vergleichen. Erst beim Abschicken senden wir Frage, Lösung, Varianten und Blufftext an OpenAI.
+            Deinen Spielnamen und deine Kontodaten senden wir dabei nicht mit. Bei Ausfällen oder
+            ausgeschöpftem Tageslimit prüft der Spielserver bekannte Varianten und vereinheitlicht die
+            Schreibweise lokal.
           </p>
         </div>
         <div>

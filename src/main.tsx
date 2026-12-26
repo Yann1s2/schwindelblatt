@@ -26,6 +26,7 @@ import { Guide, Modal, Privacy } from './Guide.tsx'
 import { Table } from './Table.tsx'
 import './styles.css'
 import './jungle.css'
+import './progress.css'
 
 const DebugPlay = lazy(() => import('./DebugPlay.tsx'))
 type Panel = 'create' | 'rules' | 'data' | 'account' | 'leave' | null

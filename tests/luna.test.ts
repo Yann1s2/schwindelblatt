@@ -1,3 +1,4 @@
+import { cleanAnswer } from '../shared/spelling.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { reviewBluff, generate } from '../server/luna.ts'
@@ -13,6 +14,8 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
     if (url.endsWith('/responses')) {
       assert.equal(payload.store, false)
       if (payload.text.format.name === 'bluff') {
+        assert.equal(payload.max_output_tokens, 128)
+        assert.equal(payload.reasoning.effort, 'none')
         const input = JSON.parse(payload.input)
         assert.deepEqual(Object.keys(input), ['Frage', 'Lösung', 'Varianten', 'Eingabe'])
         return reply(input.Eingabe, true)
@@ -27,7 +30,10 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
       assert.deepEqual(Object.keys(input), ['Frage', 'Lösung', 'Varianten', 'Eingabe'])
     return Response.json({ answers: [{ probability: 0.98 }, { probability: 0.2 }] })
   })
-  assert.equal((await reviewBluff('test', sample, 'Eine Person, die einfache Dienste erledigt')).matches, true)
+  assert.equal(
+    (await reviewBluff('test', sample, 'Eine Person, die einfache Dienste erledigt')).matches,
+    true,
+  )
   const result = await generate('test', ['Wörter', 'Wörter', 'Wörter'], [])
   assert.equal(result.length, 1)
   assert.equal(result[0].prompt, sample.prompt)
@@ -40,10 +46,12 @@ test('Luna prüft Umschreibungen ohne Kontodaten und übernimmt nur geprüfte Fr
 })
 
 function reply(text: string, matches = false) {
-  return Response.json({ output: [{ content: [{ type: 'output_text', text: JSON.stringify({ matches, text }) }] }] })
+  return Response.json({
+    output: [{ content: [{ type: 'output_text', text: JSON.stringify({ matches, text }) }] }],
+  })
 }
 
-test('Kurze Korrekturen bleiben erhalten, riskante Änderungen nicht', async t => {
+test('Kurze Korrekturen bleiben erhalten, riskante Änderungen nicht', async (t) => {
   let proposed = ''
   t.mock.method(globalThis, 'fetch', async () => reply(proposed))
   for (const [input, suggestion, accept] of [
@@ -55,6 +63,25 @@ test('Kurze Korrekturen bleiben erhalten, riskante Änderungen nicht', async t =
     ['Ein winziges Tier', 'x'.repeat(101), false],
   ] as const) {
     proposed = suggestion
-    assert.equal((await reviewBluff('test', questions[0], input)).text, accept ? suggestion : input)
+    assert.equal(
+      (await reviewBluff('test', questions[0], input)).text,
+      accept ? suggestion : cleanAnswer(input),
+    )
   }
+})
+
+test('Eine leere Korrektur behält den Bluff und eine abgebrochene Prüfung wird nicht übernommen', async (t) => {
+  let complete = true
+  t.mock.method(globalThis, 'fetch', async () =>
+    complete
+      ? reply('')
+      : Response.json({
+          status: 'incomplete',
+          output: [{ content: [{ type: 'output_text', text: '{"matches":true,"text":""}' }] }],
+        }),
+  )
+  const original = 'Ein alter Kompass'
+  assert.deepEqual(await reviewBluff('test', questions[0], original), { matches: false, text: original })
+  complete = false
+  await assert.rejects(reviewBluff('test', questions[0], original))
 })

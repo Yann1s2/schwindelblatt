@@ -1,3 +1,4 @@
+import { cleanAnswer } from '../shared/spelling.ts'
 import type { Question } from './questions.ts'
 
 type Phase = 'write' | 'vote' | 'reveal' | 'end'
@@ -91,8 +92,8 @@ export function validateCard(q: Question): void {
   ) {
     throw new Error('Eine Frage ist unvollständig oder hat zu lange Antworten.')
   }
-  const answers = new Set([q.answer, ...q.aliases].map(key))
-  const decoys = new Set(q.decoys.map(key))
+  const answers = new Set([q.answer, ...q.aliases].map((a) => key(cleanAnswer(a))))
+  const decoys = new Set(q.decoys.map((a) => key(cleanAnswer(a))))
   if (decoys.size < 3 || decoys.size !== q.decoys.length || [...decoys].some((k) => answers.has(k))) {
     throw new Error('Eine Frage braucht mindestens drei verschiedene, falsche Ablenkantworten.')
   }
@@ -152,16 +153,16 @@ export function validateLie(game: Game, id: string, text: string, now: number): 
   const candidate = key(clean)
   if (!candidate) throw new Error('Schreib eine Antwort mit Buchstaben oder Zahlen.')
   const q = game.questions[game.index]
-  if ([q.answer, ...q.aliases].some((a) => key(a) === candidate)) {
+  const formatted = key(cleanAnswer(clean))
+  if (!formatted) throw new Error('Schreib eine Antwort mit Buchstaben oder Zahlen.')
+  if (
+    [q.answer, ...q.aliases].some(
+      (a) => [candidate, formatted].includes(key(a)) || key(cleanAnswer(a)) === formatted,
+    )
+  ) {
     throw new Error('Zu nah an der Wahrheit! Erfinde eine andere Antwort.')
   }
   return clean
-}
-
-function displayAnswer(text: string) {
-  return text.replace(/ß/g, 'ss').replace(/ẞ/g, 'SS')
-    .replace(/^(\p{Ll})/u, c => c.toUpperCase())
-    .replace(/([^\d.])\.$/u, '$1').trim()
 }
 
 export function submit(game: Game, id: string, text: string, receivedAt: number, processedAt = receivedAt) {
@@ -175,8 +176,11 @@ function startVote(game: Game, now: number) {
   const q = game.questions[game.index]
   const options = new Map<string, Option>()
   function add(text: string, truth = false) {
-    const k = key(text)
-    if (!options.has(k)) options.set(k, { id: crypto.randomUUID(), text: displayAnswer(text), truth, authors: [], voters: [] })
+    // Format before grouping. A spelling fix can turn two bluffs into one shared option.
+    const shown = cleanAnswer(text)
+    const k = key(shown)
+    if (!options.has(k))
+      options.set(k, { id: crypto.randomUUID(), text: shown, truth, authors: [], voters: [] })
     return options.get(k)!
   }
   add(q.answer, true)
@@ -288,7 +292,7 @@ export function view(game: Game, id: string): GameView {
       ...(revealed ? { truth, authors: [...authors], voters: [...voters] } : {}),
     })),
   }
-  if (game.lies[id]) state.lie = game.lies[id]
+  if (game.lies[id]) state.lie = cleanAnswer(game.lies[id])
   if (game.ballots[id]) state.vote = { ...game.ballots[id] }
   if (revealed) {
     state.explanation = explanation

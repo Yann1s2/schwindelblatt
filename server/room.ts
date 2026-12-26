@@ -37,6 +37,8 @@ export class Room extends DurableObject<Bindings> {
   private saving = false
   private checking = new Set<string>()
   private tries = new Map<string, number>()
+  // One room and round only. Simultaneous identical submissions share the same decision.
+  private reviews = new Map<string, Promise<Awaited<ReturnType<typeof reviewBluff>> | null>>()
   constructor(ctx: DurableObjectState, env: Bindings) {
     super(ctx, env)
     this.table = ctx.storage.kv.get<Table>('table')
@@ -181,6 +183,7 @@ export class Room extends DurableObject<Bindings> {
         Date.now(),
       )
       this.tries.clear()
+      this.reviews.clear()
       this.persist(t)
       this.broadcast()
       if (t.ai && this.env.OPENAI_API_KEY)
@@ -229,12 +232,21 @@ export class Room extends DurableObject<Bindings> {
       let correct = false
       this.checking.add(id)
       try {
-        if (await this.editor.permit('checks')) {
-          const review = await reviewBluff(key, g.questions[index], clean)
+        const original = clean
+        let request = this.reviews.get(original)
+        if (!request) {
+          request = this.editor
+            .permit('checks')
+            .then((ok) => (ok ? reviewBluff(key, g.questions[index], original) : null))
+          this.reviews.set(original, request)
+        }
+        const review = await request
+        if (review) {
           correct = review.matches
           clean = review.text
         }
       } catch {
+        this.reviews.delete(clean)
         console.warn('Luna: lokaler Antwortabgleich')
       } finally {
         this.checking.delete(id)
@@ -354,8 +366,10 @@ export class Room extends DurableObject<Bindings> {
         check(data.index === g.index, 'Diese Runde ist vorbei.')
         if (data.type === 'lie') await this.lie(t, g, id, data.text, now)
         else if (data.type === 'vote') vote(g, id, data.optionId, data.stake, now)
-        else if (data.type === 'next') next(g, id, now)
-        else throw new Error('Spiel: Ungültige Aktion.')
+        else if (data.type === 'next') {
+          next(g, id, now)
+          this.reviews.clear()
+        } else throw new Error('Spiel: Ungültige Aktion.')
       }
       this.changed(t)
     } catch (e) {
