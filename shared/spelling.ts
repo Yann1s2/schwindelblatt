@@ -81,6 +81,9 @@ function smallTypo(a: string, b: string, known: boolean): boolean {
     if (known && b.length >= 7 && a.slice(i + 1) === b.slice(i + 1)) return true
     return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2)
   }
+  // Missing c after an umlaut, e.g. «verrükter». Do not conflate Haken and Hacken.
+  if (b.slice(i, i + 2) === 'ck' && /[aou]e$/.test(a.slice(0, i)) && b.slice(i + 1) === a.slice(i))
+    return true
   if (a.length < b.length) [a, b] = [b, a]
   // Short single/double-letter pairs can both be valid, e.g. weise and weisse.
   return (known ? b.length >= 6 : b.length >= 8 && a[i] === a[i - 1]) && a.slice(i + 1) === b.slice(i)
